@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>같이 공부하기</title>
+<meta name="claude:search" content="친구들과 함께 쓰는 공부 플래너. 위쪽에는 친구마다 지금 집중 중인지, 오늘 과제를 얼마나 했는지 실시간으로 보이는 카드가 있고, 아래에는 내 오늘 할 일, 원형 집중 타이머, 목표가 있다. 목표를 적으면 AI가 하루 단위 계획을 만들어 친구에게 보내 줄 수 있는 스터디 그룹, 캠스터디, 바디 더블링 도구.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
+<style>
+/* VOICE: 친구와 나란히 앉은 독서실 책상처럼 조용하고 따뜻한 도구
+   IDEA: 스터디룸 출석판 — 친구마다 이름표와 '지금 공부 중' 불이 켜진다
+   PICTURE: 친구 카드 줄(진행 링 + 집중 불빛), 그 아래 내 오늘 할 일과 큰 타이머
+   COLOUR and TYPE: 흰 바탕·잉크, 울트라마린 강조, 집중 중은 주황 불빛; Noto Serif KR 제목 + Pretendard
+   LAYOUT: 제목 → 받은 계획 알림 → 친구 카드 가로 줄 → 내 오늘(좌)·타이머와 목표(우) → AI 계획 패널 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf5);--mute:light-dark(#646876,#9a9db0);--line:light-dark(#e2e4ea,#262939);--soft:light-dark(#f4f5f8,#151726);--p1:light-dark(#1d2bd8,#7f89ff);--hot:light-dark(#d4561c,#ff9a5c);--ok:light-dark(#0a7a7b,#3cc8c4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif KR",serif;line-height:1.15;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:10px}.btn:hover{background:var(--soft)}.btn.pri{background:var(--p1);border-color:var(--p1);color:#fff;font-weight:700}.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=date],input[type=number],textarea{border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;padding:0 10px;min-height:44px}textarea{padding:10px;width:100%;resize:vertical}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(30px,4.4vw,44px)}.top p{margin:6px 0 0;color:var(--mute);max-width:56ch}
+#status{font-size:13px;color:var(--mute)}
+.inbox{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-radius:14px;background:color-mix(in srgb,var(--p1) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--p1) 35%,transparent)}
+.inbox p{margin:0;flex:1 1 260px}.inbox:empty{display:none}
+</style>
+<header class="band" style="padding-bottom:12px">
+<div class="wrap top"><div><h1>같이 공부하기</h1><p>각자 계획을 세우고, 서로 지금 공부하는지 보면서 같이 해요. 친구가 목표를 적어 두면 AI로 계획을 만들어 보내 줄 수 있어요.</p></div><div><div id="roomInfo"></div><div id="status">연결하는 중…</div></div></div>
+</header>
+<style>
+#roomInfo:not(:empty){display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:4px}
+.code{font:700 22px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;padding:8px 12px;border-radius:10px;background:var(--soft)}
+.gate{max-width:880px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:720px){.gate{grid-template-columns:minmax(0,1fr)}}
+.gate .card{display:grid;gap:12px;align-content:start}
+.gate h2{font-size:26px}
+.codein{font:700 28px/1 ui-monospace,Consolas,monospace!important;letter-spacing:.3em;text-transform:uppercase;text-align:center;height:64px;width:100%}
+.gerr{color:var(--hot);margin:0;font-size:14px;min-height:1.4em}
+.made{border-radius:14px;background:color-mix(in srgb,var(--ok) 12%,var(--bg));padding:14px;display:grid;gap:8px;justify-items:start}
+</style>
+<section class="band" id="gate" style="padding-top:12px">
+<div class="gate">
+<form class="card" id="joinF"><h2>코드로 입장</h2><p class="sub" style="margin:0">친구에게 받은 6자리 방 코드를 입력하세요.</p>
+<input class="codein" id="codeIn" maxlength="6" autocomplete="off" spellcheck="false" placeholder="ABC123" aria-label="방 코드" disabled>
+<button class="btn pri" id="joinB" disabled>입장하기</button><p class="gerr" id="joinErr"></p></form>
+<form class="card" id="makeF"><h2>새 스터디방 만들기</h2><p class="sub" style="margin:0">방을 만들면 코드가 나와요. 그 코드를 친구에게 알려 주세요.</p>
+<input type="text" id="roomName" maxlength="30" placeholder="방 이름 (예: 겨울방학 스터디)" aria-label="방 이름" disabled>
+<button class="btn" id="makeB" disabled>방 만들기</button><div id="made"></div></form>
+</div></section>
+<div id="app" hidden>
+<div style="padding:0 max(5vw,16px)"><div class="inbox" id="inbox"></div></div>
+
+<style>
+.h2s{font-size:22px;margin-bottom:14px}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.fc{scroll-snap-align:start;flex:0 0 min(78vw,260px);display:grid;gap:10px;align-content:start;border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--bg)}
+.fc.me{border-color:var(--p1)}
+.fc.live{border-color:var(--hot);box-shadow:0 0 0 3px color-mix(in srgb,var(--hot) 18%,transparent)}
+.fh{display:flex;gap:12px;align-items:center}
+.ring{position:relative;width:58px;height:58px;flex:none;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--f)*360deg),var(--soft) 0)}
+.ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--bg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font-size:18px}
+.nm{font-weight:700;font-size:17px;line-height:1.3}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.live .pill{color:var(--hot);font-weight:700}.live .pill i{background:var(--hot);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.fc .gl{font-size:14px;margin:0;color:var(--ink)}.fc .gl.none{color:var(--mute)}
+.fc .now{font-size:13px;color:var(--mute);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<section class="band" style="padding-top:8px;padding-bottom:8px"><div class="wrap"><h2 class="h2s">지금 우리</h2><div class="strip" id="strip"></div></div></section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);max-width:1240px;margin:0 auto;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h3{font-size:22px;margin-bottom:6px}.sub{margin:0 0 14px;color:var(--mute);font-size:15px}
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tasks li{border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px}
+.tasks .r{display:flex;align-items:center;gap:10px}
+.tasks label{flex:1;display:flex;gap:12px;align-items:center;min-height:46px;cursor:pointer;font-size:17px}
+.tasks input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok);flex:none}
+.tasks .d .tt{text-decoration:line-through;color:var(--mute)}
+.st1{display:block;font-size:13px;color:var(--mute)}
+.tag{font-size:12px;font-weight:700;color:var(--hot);border:1px solid var(--hot);border-radius:99px;padding:0 7px;white-space:nowrap}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);border-radius:8px}.x:hover{background:var(--soft);color:var(--ink)}
+.tasks details{margin:0 0 6px 36px}.tasks summary{font-size:13px;color:var(--mute);cursor:pointer;min-height:28px}
+.addf{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.addf input[type=text]{flex:1 1 200px}
+.up{margin-top:20px}.up h4{margin:0 0 8px;font-size:15px}
+.up li{display:flex;gap:10px;align-items:center;font-size:15px;padding:2px 0}.up .dt{width:86px;flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.up ul{list-style:none;margin:0;padding:0}
+.empty{color:var(--mute);margin:0}
+.side{display:grid;gap:18px}
+.timer{position:relative;width:min(100%,230px);aspect-ratio:1;margin:0 auto}
+.timer svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.trk{fill:none;stroke:var(--soft);stroke-width:14}.prog{fill:none;stroke:var(--tc,var(--p1));stroke-width:14;stroke-linecap:round;stroke-dasharray:1000;transition:stroke-dashoffset .25s linear}
+.tc{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.tl{font-size:14px;color:var(--mute);font-weight:700}
+.tt2{font-size:clamp(40px,6vw,52px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.fm{text-align:center;margin:10px 0 0;color:var(--mute)}.fm b{color:var(--ink)}
+</style>
+<section class="band" style="padding-top:16px"><div class="main">
+<div class="card" id="mine"><p class="empty">불러오는 중…</p></div>
+<aside class="side">
+<div class="card"><h3>집중 타이머</h3><p class="sub">타이머를 켜면 친구 카드에 "집중 중"으로 보여요.</p>
+<div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tl" id="tlab">준비</div><div class="tt2" id="ttime" role="timer">25:00</div></div></div>
+<div class="tb" id="tbtn"></div><p class="fm">오늘 집중 <b id="fmin">0분</b></p></div>
+<div class="card"><h3>내 목표</h3><p class="sub" id="goalSub">목표를 보내면 관리자가 AI로 계획을 만들어 보내 줘요.</p>
+<textarea id="goal" rows="3" maxlength="200" placeholder="예: 겨울방학 동안 SQLD 합격하기"></textarea>
+<div class="tb" style="justify-content:flex-start"><button class="btn pri" id="goalSave">목표 보내기</button><span id="goalMsg" class="pill"></span></div></div>
+</aside>
+</div></section>
+
+<style>
+.ai{max-width:1240px;margin:0 auto;border:2px solid var(--p1);border-radius:20px;padding:clamp(18px,3vw,32px)}
+.ai h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.aif{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin:16px 0}
+.aif label{display:grid;gap:4px;font-size:13px;color:var(--mute)}.aif .wide{grid-column:1/-1}
+.prev{list-style:none;margin:16px 0;padding:0;display:grid;gap:6px;max-height:420px;overflow:auto}
+.prev li{display:grid;grid-template-columns:24px 84px minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border-radius:10px;background:var(--soft)}
+.prev input{width:20px;height:20px;margin-top:2px;accent-color:var(--p1)}
+.prev .dt{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.prev small{display:block;color:var(--mute)}
+</style>
+</div>
+<style>
+.adm{max-width:1240px;margin:0 auto}
+.adm h2{font-size:clamp(26px,3vw,34px);margin-bottom:6px}
+.rows{display:grid;gap:10px;margin-top:16px}
+.rw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) minmax(0,1.1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.rw.wait{border-color:var(--hot);background:color-mix(in srgb,var(--hot) 7%,var(--bg))}
+@media(max-width:760px){.rw{grid-template-columns:minmax(0,1fr)}}
+.rw .nm2{font-weight:700}.rw .g{margin:0}.rw .g.none{color:var(--mute)}
+.badge{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--soft);white-space:nowrap}
+.badge.w{background:var(--hot);color:#fff}.badge.s{background:color-mix(in srgb,var(--p1) 15%,var(--bg));color:var(--p1)}.badge.g2{background:color-mix(in srgb,var(--ok) 15%,var(--bg));color:var(--ok)}
+.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--hot);color:#fff;font-size:12px;margin-left:6px}
+</style>
+<section class="band" id="adminSec" hidden><div class="adm" id="adm"></div></section>
+<section class="band" id="aiSec" hidden><div class="ai" id="ai"></div></section>
+
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KD='일월화수목금토',iso=/^\d{4}-\d{2}-\d{2}$/;
+const fmtK=s=>{const d=parse(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+KD[d.getDay()]+')'};
+const short=s=>{const d=parse(s);return (d.getMonth()+1)+'.'+d.getDate()+' ('+KD[d.getDay()]+')'};
+const today=fmt(new Date());
+const status=t=>{$('#status').textContent=t};
+const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const T8=[
+'Frame·Text·레이어, 오토레이아웃 기초','오토레이아웃 심화(Hug/Fill·중첩) + Component·Variant','시각 기초: Refactoring UI, 8pt 간격·텍스트 스타일','프로토타입 연결: 로그인 → 홈 → 상세','FigJam: 플로우차트·스티키·저니맵','토스 화면 3장 클론 + 디자이너 용어집','복습: 와이어프레임 5장 + 프로토타입 다시 만들기',
+'토스 송금 전체 플로우(예외 포함) 그리기','당근 글 등록 플로우 + 앱 IA 트리','배민 주문 퍼널 분석, 볼 지표 3개 정하기','Don\'t Make Me Think + Laws of UX, 사례 5개','Apple HIG·Material 3 내비게이션·폼 가이드','불편한 점 1개 개선 와이어프레임 + 지표 가설','역기획서 1편 정리',
+'The Mom Test 읽기 + 인터뷰 질문지·확인 질문 10개','Rels 사용자 인터뷰 3명','인터뷰 2명 추가 + 어피니티 다이어그램','문제 정의(JTBD)·우선순위 + 요구사항 정의서','IA 구조도 + 해결안 2개 와이어프레임','두 안 프로토타입 사용성 테스트 3~5명','해결안 결정, 근거 한 장 정리',
+'미니 디자인 시스템(색·텍스트·컴포넌트)','하이파이 화면 + 빈·로딩·에러 상태','화면설계서(요구사항 ID 연결) + PRD','핸드오프: Dev Mode·주석, 개발자 리뷰','디자인 리뷰·QA 체크리스트 만들기','출시 후 측정 계획(성공·가드레일 지표)','케이스 스터디 정리',
+'테스트 7원칙·테스트 레벨·QA와 QC','동등 분할·경계값 분석으로 신청 케이스','결정 테이블·상태 전이 테스트','Rels 테스트 케이스 30개 작성','케이스 실행 + 버그 리포트 작성','탐색적 테스트 90분(모바일·느린 망 포함)','테스트 결과 요약 보고서',
+'자동화 전략·테스트 피라미드, 대상 10개 선정','Playwright 설치, 첫 E2E(로그인 → 신청)','페이지 객체 패턴, 자동화 6개 이상','Postman으로 Rels API 테스트','GitHub Actions에 E2E·API 테스트 연결','회귀 테스트·플래키 테스트 다루기','QA 프로세스 문서 정리',
+'스크럼 가이드: 역할·이벤트, 칸반과 차이','유저 스토리 20개 + 수용 기준(Given-When-Then)','RICE·MoSCoW로 우선순위 매기기','백로그 구성: 에픽 → 스토리 → 태스크','스프린트 계획: 포인트·용량·DoD','Now/Next/Later 3개월 로드맵','이해관계자별 주간 보고 쓰기',
+'지표 체계: 북극성·퍼널·리텐션','SQL로 DAU·전환율·취소율 뽑기','이벤트 트래킹 설계 + GA4/Amplitude 연결','A/B 테스트 기본, 개선 전후 비교','케이스 스터디 작성(기획 → 측정)','직무별(PM/PO/QA) 이력서 3개','모의 면접: 3분 발표 + 예상 질문'];
+const F8=['피그마 공식 입문 영상 첫 편 틀기','버튼 하나에 오토레이아웃 적용해 보기','Refactoring UI 첫 장 펼치기','만들어 둔 화면 2장을 화살표로 연결하기','FigJam 새 보드에 시작·끝 상자 그리기','토스 홈 화면 캡처해서 피그마에 붙이기','빈 프레임 하나 만들고 로그인 화면부터',
+'토스 송금 화면 캡처 5장 모으기','당근 하단 탭 이름 적기','배민 주문 단계 이름만 순서대로 적기','Laws of UX 사이트에서 법칙 하나 읽기','HIG의 Navigation 페이지 열기','앱에서 불편했던 점 하나 적기','역기획서 제목과 목차만 쓰기',
+'The Mom Test 1장 펼치기','인터뷰할 사람 3명에게 메시지 보내기','인터뷰 메모를 스티키 하나에 한 문장씩 옮기기','"사용자는 ~하고 싶다" 한 문장 쓰기','Rels 메뉴를 depth별로 나열하기','테스트 과제 문장 2개 쓰기','두 안의 결과를 표로 나란히 놓기',
+'색 변수 3개 만들기','가장 중요한 화면 1장 고르기','화면설계서 템플릿 첫 장 만들기','Dev Mode 켜고 화면 하나 살펴보기','체크리스트 항목 5개만 먼저 쓰기','성공 지표 1개 정하기','케이스 스터디 첫 문단(문제)만 쓰기',
+'테스트 7원칙 목록 한 번 읽기','정원 입력값의 경계값 3개 적기','신청 상태 4개를 동그라미로 그리기','테스트 케이스 표 머리글 만들기','첫 케이스 하나 실행하기','Rels 열고 마음대로 눌러 보기','통과·실패 개수 세기',
+'자동화할 흐름 후보 적기','npm init playwright 실행하기','페이지 객체 파일 하나 만들기','Postman에서 GET 요청 하나 보내기','.github/workflows 파일 만들기','테스트 하나 일부러 깨뜨려 보기','문서 제목과 소제목 3개 쓰기',
+'스크럼 가이드 목차 훑기','스토리 하나를 형식대로 쓰기','RICE 표 머리글 만들기','에픽 3개 이름 정하기','이번 스프린트 목표 한 문장 쓰기','Now 칸에 항목 3개 넣기','선생님용 보고 3줄 쓰기',
+'Rels 북극성 지표 후보 2개 적기','DB 접속해서 테이블 목록 보기','추적할 이벤트 이름 5개 적기','개선 전 지표 하나 기록하기','케이스 스터디 목차 정하기','이력서 파일 하나 복사하기','3분 발표 첫 문장 쓰기'];
+
+
+let db=null,U=null,sample=null,me=null,isOwner=false,canWrite=true;
+let roomBy='',view='me',inboxes={};
+const isAdmin=()=>isOwner||(roomBy&&roomBy===me);
+let members={},plans={},stats={},inbox=null,names={},loaded=false,ai=null,mLoaded=false,room='',roomName='';
+const CODE=/^[A-HJ-NP-Z2-9]{6}$/;
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const cleanTask=t=>{if(!t||typeof t.id!=='string'||!iso.test(t.date))return null;return{id:t.id.slice(0,40),t:str(t.t,80)||'과제',date:t.date,step:str(t.step,80),done:!!t.done,doneAt:iso.test(t.doneAt)?t.doneAt:'',note:str(t.note,1000)}};
+const cleanFocus=v=>{const o={};if(v&&typeof v==='object')for(const[k,m]of Object.entries(v))if(iso.test(k)&&Number.isFinite(m)&&m>=0)o[k]=Math.min(1440,Math.round(m));return o};
+const cleanPlan=v=>({tasks:(Array.isArray(v&&v.tasks)?v.tasks:[]).map(cleanTask).filter(Boolean).slice(0,300),focus:cleanFocus(v&&v.focus)});
+const ST=['focus','five','break','idle'];
+const cleanStat=v=>v&&ST.includes(v.state)?{state:v.state,until:Number(v.until)||0,task:str(v.task,80),at:Number(v.at)||0}:null;
+const inRoom=id=>id===me||(members[id]&&members[id].room===room);
+const mine=()=>plans[me]||{tasks:[],focus:{}};
+const eff=t=>t.done?(t.doneAt||t.date):(t.date<today?today:t.date);
+const todayOf=id=>((plans[id]||{}).tasks||[]).filter(t=>eff(t)===today).sort((a,b)=>a.date.localeCompare(b.date));
+const nm=id=>names[id]||(id===me?'나':'친구');
+
+/* ---------- friends strip ---------- */
+function statusOf(id){const s=stats[id],now=Date.now();
+  if(s&&(s.state==='focus'||s.state==='five')&&s.until>now)return{live:1,txt:`집중 중 · ${Math.ceil((s.until-now)/60000)}분 남음`,task:s.task};
+  if(s&&s.state==='break'&&s.until>now)return{live:0,txt:'잠깐 쉬는 중',task:''};
+  if(s&&s.at&&fmt(new Date(s.at))===today)return{live:0,txt:'오늘 공부함',task:''};
+  return{live:0,txt:'아직 시작 전',task:''};
+}
+function renderStrip(){
+  const ids=[...new Set([me,...Object.keys(members)].filter(Boolean))].filter(inRoom);
+  if(!ids.length){$('#strip').innerHTML='<p class="empty">아직 아무도 없어요.</p>';return}
+  $('#strip').innerHTML=ids.map(id=>{const ts=todayOf(id),dn=ts.filter(t=>t.done).length,st=statusOf(id),g=(members[id]||{}).goal||'';
+    const canAI=sample&&canWrite&&isAdmin();
+    return `<article class="fc${id===me?' me':''}${st.live?' live':''}"><div class="fh"><div class="ring" style="--f:${ts.length?dn/ts.length:0}"><b>${dn}/${ts.length}</b></div><div><div class="nm">${esc(nm(id))}${id===me?' (나)':''}</div><span class="pill"><i></i>${esc(st.txt)}</span></div></div>
+<p class="now">${st.task?'지금: '+esc(st.task):ts.length?'오늘: '+esc(ts.map(t=>t.t).join(', ')):'오늘 할 일이 아직 없어요'}</p>
+<p class="gl${g?'':' none'}">${g?'목표: '+esc(g):'목표를 아직 안 적었어요'}</p>
+${canAI?`<button class="btn" data-ai="${esc(id)}">${id===me?'AI로 내 계획 만들기':'AI 계획 만들기'}</button>`:''}</article>`}).join('');
+}
+
+/* ---------- my today ---------- */
+function taskItem(t,carry){return `<li class="${t.done?'d':''}"><div class="r"><label><input type="checkbox" data-done="${esc(t.id)}" ${t.done?'checked':''}><span><span class="tt">${esc(t.t)}</span>${t.step&&!t.done?`<span class="st1">첫 단계: ${esc(t.step)}</span>`:''}</span></label>${carry?'<span class="tag">이월</span>':''}<button class="x" data-del="${esc(t.id)}" aria-label="삭제">✕</button></div>
+<details${t.note?' open':''}><summary>${t.note?'공부 기록':'공부 기록 남기기'}</summary><textarea data-note="${esc(t.id)}" rows="3" maxlength="1000" placeholder="한 것, 배운 점, 결과물 링크">${esc(t.note)}</textarea></details></li>`}
+function renderMine(){
+  const box=$('#mine'),ae=document.activeElement;
+  if(ae&&box.contains(ae)&&(ae.tagName==='TEXTAREA'||ae.type==='text'))return;
+  if(!me){box.innerHTML='<p class="empty">claude.ai에 로그인한 상태로, 이 페이지를 공유받은 사람만 쓸 수 있어요.</p>';return}
+  if(!loaded){box.innerHTML='<p class="empty">불러오는 중…</p>';return}
+  const p=mine(),ts=todayOf(me);
+  let h=`<h3>내 오늘 · ${fmtK(today)}</h3><p class="sub">${ts.length?(ts.every(t=>t.done)?'오늘 할 일을 다 했어요.':'못 끝낸 일은 내일로 자동으로 넘어가요.'):'오늘 할 일을 추가해 보세요.'}</p>`;
+  h+=ts.length?`<ul class="tasks">${ts.map(t=>taskItem(t,!t.done&&t.date<today)).join('')}</ul>`:'';
+  h+=`<form class="addf" id="addf"><input type="text" id="addT" maxlength="80" placeholder="할 일 추가 (예: SQLD 1과목 10문제)" aria-label="할 일" ${canWrite?'':'disabled'}><input type="date" id="addD" value="${today}" aria-label="날짜"><button class="btn pri" ${canWrite?'':'disabled'}>추가</button></form>`;
+  if(!p.tasks.length){if(isAdmin())h+=`<div class="tb" style="justify-content:flex-start">${sample?'<button class="btn" data-ai="'+esc(me)+'">AI로 내 계획 만들기</button>':''}${isOwner?'<button class="btn" id="load8">PM·PO·QA 8주 계획 불러오기</button>':''}</div>`;
+    else{const g=(members[me]||{}).goal;h+=`<div class="made" style="margin-top:14px">${g?(inbox?'계획이 도착했어요. 위에서 <b>이 계획으로 시작하기</b>를 눌러 주세요.':'목표를 보냈어요. 관리자가 AI로 계획을 만들고 있어요.'):'오른쪽 <b>내 목표</b>에 목표를 적고 <b>목표 보내기</b>를 누르면, 관리자가 계획을 만들어 보내 줘요.'}</div>`}}
+  const up=p.tasks.filter(t=>!t.done&&eff(t)>today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,7);
+  if(up.length)h+=`<div class="up"><h4>다가오는 할 일</h4><ul>${up.map(t=>`<li><span class="dt">${short(t.date)}</span><span style="flex:1">${esc(t.t)}</span><button class="x" data-del="${esc(t.id)}" aria-label="삭제">✕</button></li>`).join('')}</ul></div>`;
+  if(!canWrite)h+='<p class="sub" style="margin-top:12px">보기 권한만 있어요. 공유한 사람에게 "참여" 이상 권한을 받아야 기록할 수 있어요.</p>';
+  box.innerHTML=h;
+  $('#fmin').textContent=(p.focus[today]||0)+'분';
+}
+function renderInbox(){const b=$('#inbox');
+  if(!inbox||!inbox.tasks.length){b.innerHTML='';return}
+  b.innerHTML=`<p><b>${esc(nm(inbox.from))}</b>님이 계획 ${inbox.tasks.length}개를 보냈어요${inbox.goal?' · 목표: '+esc(inbox.goal):''} (${short(inbox.tasks[0].date)}부터)</p><button class="btn pri" data-inbox="ok">이 계획으로 시작하기</button><button class="btn" data-inbox="no">거절</button>`;
+}
+function stateOf(id){const p=plans[id],n=p?p.tasks.length:0,g=(members[id]||{}).goal;
+  if(inboxes[id])return['계획 보냄 · 받기 대기','s',1];
+  if(n){const dn=p.tasks.filter(t=>t.done).length;return[`진행 중 · ${dn}/${n}`,'g2',3]}
+  if(g)return['목표 대기 중','w',0];return['목표 아직 없음','',2]}
+function renderAdmin(){
+  const nb=Object.keys(members).filter(id=>inRoom(id)&&stateOf(id)[2]===0).length;
+  const ab=document.querySelector('[data-view]');if(ab)ab.innerHTML=view==='admin'?'내 공부로':'관리자 화면'+(nb?`<span class="nb">${nb}</span>`:'');
+  if(view!=='admin')return;
+  const ids=[...new Set([me,...Object.keys(members)])].filter(inRoom).sort((a,b)=>stateOf(a)[2]-stateOf(b)[2]);
+  $('#adm').innerHTML=`<h2>관리자 화면</h2><p class="sub">친구가 보낸 목표가 여기에 떠요. AI로 계획을 만들어 보내면, 친구가 그 계획으로 공부를 시작해요. ${nb?`<b>대기 중인 목표 ${nb}개</b>`:'지금 대기 중인 목표는 없어요.'}</p>
+<div class="rows">${ids.map(id=>{const[t,c,o]=stateOf(id),g=(members[id]||{}).goal,ts=todayOf(id);
+  return `<div class="rw${o===0?' wait':''}"><div><div class="nm2">${esc(nm(id))}${id===me?' (나)':''}</div><span class="pill">${esc(statusOf(id).txt)}</span></div>
+<p class="g${g?'':' none'}">${g?esc(g):'목표를 아직 보내지 않았어요'}</p>
+<div><span class="badge ${c}">${esc(t)}</span><div class="pill" style="margin-top:4px">오늘 ${ts.filter(x=>x.done).length}/${ts.length}</div></div>
+<div>${sample?`<button class="btn${o===0?' pri':''}" data-ai="${esc(id)}" ${g||id===me?'':'disabled'}>${o===0?'AI 계획 만들기':o===1?'다시 보내기':'계획 추가'}</button>`:'<span class="pill">AI를 쓸 수 없어요</span>'}</div></div>`}).join('')}</div>`;
+}
+function render(){renderStrip();renderMine();renderInbox();renderAdmin();if(ai)renderAI();const g=$('#goal');if(me&&document.activeElement!==g)g.value=(members[me]||{}).goal||''}
+
+/* ---------- writes ---------- */
+async function w(fn,label){try{await fn()}catch(e){status(label+' 저장에 실패했어요: '+((e&&e.message)||'권한을 확인해 주세요'))}}
+const savePlan=p=>{plans[me]=p;render();return w(()=>db.doc('plans/'+me).set({uid:me,tasks:p.tasks,focus:p.focus}),'계획')};
+const ensureMember=()=>{if(members[me]&&members[me].room===room)return;members[me]={goal:'',joined:today,...(members[me]||{}),room};w(()=>db.doc('members/'+me).set({uid:me,goal:members[me].goal,joined:members[me].joined,room}),'참여')};
+const setStat=(state,until,task)=>{stats[me]={state,until,task:task||'',at:Date.now()};renderStrip();ensureMember();return w(()=>db.doc('status/'+me).set({uid:me,...stats[me]}),'상태')};
+
+/* ---------- timer ---------- */
+const KN={five:['5분만 하기',5,'var(--hot)'],focus:['집중',25,'var(--p1)'],break:['휴식',5,'var(--ok)']};
+let TM=null,PR=null,actx=null,tKey='';
+try{const t=JSON.parse(localStorage.getItem('together-timer')||'null');if(t&&KN[t.kind]&&Number.isFinite(t.end))TM=t}catch(e){}
+const saveTM=()=>{try{localStorage.setItem('together-timer',JSON.stringify(TM))}catch(e){}};
+const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
+const remain=()=>TM?TM.end-Date.now():25*60000;
+function addFocus(m){if(m<1||!me||!loaded)return;const p=mine();savePlan({...p,focus:{...p.focus,[today]:(p.focus[today]||0)+Math.round(m)}})}
+function beep(){try{if(!actx)return;let t=actx.currentTime;for(let n=0;n<3;n++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.4);t+=.5}}catch(e){}}
+function startT(kind){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+  const dur=KN[kind][1]*60000;TM={kind,dur,end:Date.now()+dur};PR=null;saveTM();tKey='';
+  const cur=todayOf(me).find(t=>!t.done);if(me&&db)setStat(kind,TM.end,kind==='break'?'':cur?cur.t:'');updateTimer()}
+function stopT(fin){const k=TM.kind;if(k!=='break')addFocus(fin?TM.dur/60000:Math.floor((TM.dur-remain())/60000));TM=null;saveTM();if(me&&db)setStat('idle',0,'');if(fin){PR=k;beep()}tKey='';updateTimer()}
+function updateTimer(){
+  if(TM&&remain()<=0){stopT(true);return}
+  const r=remain(),k=TM?KN[TM.kind]:KN.focus,pr=$('#tprog');
+  pr.style.strokeDashoffset=String(1000*(1-r/(TM?TM.dur:25*60000)));pr.style.setProperty('--tc',k[2]);
+  $('#ttime').textContent=mmss(r);$('#tlab').textContent=TM?k[0]:PR==='five'?'5분 해냈어요!':PR==='focus'?'집중 끝!':PR==='break'?'휴식 끝':'준비';
+  document.title=TM?mmss(r)+' · '+k[0]:'같이 공부하기';
+  const key=(TM?'r':'i')+(PR||'');if(key===tKey)return;tKey=key;
+  const B=(t,l,c)=>`<button class="btn${c?' pri':''}" data-t="${t}">${l}</button>`;
+  $('#tbtn').innerHTML=TM?B('stop','그만하기'):PR==='five'?B('focus','25분 더 집중',1)+B('idle','오늘은 여기까지'):PR==='focus'?B('break','5분 휴식',1)+B('focus','한 번 더'):B('five','5분만 하기',1)+B('focus','25분 집중')+B('break','5분 휴식');
+}
+setInterval(()=>{if(TM)updateTimer()},250);
+setInterval(renderStrip,15000);
+
+/* ---------- AI plan ---------- */
+function openAI(id){const g=(members[id]||{}).goal||'';ai={id,goal:g,days:14,mins:60,start:today,items:null,busy:false,err:''};$('#aiSec').hidden=false;renderAI();$('#aiSec').scrollIntoView({behavior:'smooth'})}
+function renderAI(){const a=ai,box=$('#ai'),ae=document.activeElement;if(ae&&box.contains(ae)&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT'))return;
+  const who=a.id===me?'내':nm(a.id)+'의';
+  let h=`<h2>${esc(who)} 계획 만들기</h2><p class="sub">${a.id===me?'목표를 하루 단위 할 일로 쪼개서 내 계획에 넣어요.':'만든 계획을 '+esc(nm(a.id))+'님에게 보내면, 받기를 눌렀을 때 계획에 들어가요.'}</p>
+<div class="aif"><label class="wide">목표<textarea id="aiG" rows="2" maxlength="200" placeholder="예: 겨울방학 동안 SQLD 합격하기">${esc(a.goal)}</textarea></label>
+<label>기간(일)<input type="number" id="aiD" min="3" max="60" value="${a.days}"></label><label>하루 공부 시간(분)<input type="number" id="aiM" min="15" max="300" step="15" value="${a.mins}"></label><label>시작일<input type="date" id="aiS" value="${a.start}"></label></div>
+<div class="tb" style="justify-content:flex-start"><button class="btn pri" data-aigo ${a.busy?'disabled':''}>${a.busy?'만드는 중… (30초 정도)':a.items?'다시 만들기':'AI로 계획 만들기'}</button><button class="btn" data-aiclose>닫기</button></div>${a.err?`<p class="sub" style="color:var(--hot);margin-top:10px">${esc(a.err)}</p>`:''}`;
+  if(a.items){const n=a.items.filter(x=>x.on).length;
+    h+=`<ul class="prev">${a.items.map((x,j)=>`<li><input type="checkbox" data-aion="${j}" ${x.on?'checked':''} aria-label="포함"><span class="dt">${short(x.date)}</span><span>${esc(x.t)}<small>첫 단계: ${esc(x.step)}</small></span></li>`).join('')}</ul>
+<div class="tb" style="justify-content:flex-start"><button class="btn pri" data-aisend ${n?'':'disabled'}>${a.id===me?`내 계획에 넣기 (${n}개)`:`${esc(nm(a.id))}님에게 보내기 (${n}개)`}</button></div>`}
+  box.innerHTML=h;
+}
+function readAI(){ai.goal=$('#aiG').value.trim();ai.days=Math.max(3,Math.min(60,Number($('#aiD').value)||14));ai.mins=Math.max(15,Math.min(300,Number($('#aiM').value)||60));ai.start=iso.test($('#aiS').value)?$('#aiS').value:today}
+async function runAI(){readAI();if(!ai.goal){ai.err='목표를 먼저 적어 주세요.';renderAI();return}
+  ai.busy=true;ai.err='';renderAI();
+  const prompt=`너는 공부 코치야. 아래 목표를 ${ai.days}일짜리 하루 단위 공부 계획으로 나눠 줘.
+조건:
+- 하루에 과제 1개, 하루 공부 시간은 약 ${ai.mins}분이야.
+- title: 그날 할 구체적인 행동, 한국어 40자 이내.
+- first_step: 2분 안에 바로 시작할 수 있는 아주 작은 첫 행동, 한국어 30자 이내.
+- 쉬운 것부터 어려운 것 순서로, 일주일에 하루는 복습, 마지막 날은 전체 정리.
+- 집중이 어려운 사람도 시작하기 쉽게 작게 쪼개.
+반드시 JSON만 출력: {"tasks":[{"day":1,"title":"...","first_step":"..."}]} (tasks는 정확히 ${ai.days}개)
+목표: ${ai.goal}`;
+  try{let v;try{v=await sample.json(prompt,{modelTier:'default'})}catch(e){if(e&&e.code)throw e;const r=await sample(prompt,{modelTier:'default'});const s=r.text||'';v=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1))}
+    const arr=(v&&Array.isArray(v.tasks)?v.tasks:Array.isArray(v)?v:[]).slice(0,ai.days);
+    if(!arr.length)throw{message:'계획을 읽지 못했어요. 다시 시도해 주세요.'};
+    ai.items=arr.map((x,j)=>({t:str(x&&x.title,80)||'과제 '+(j+1),step:str(x&&x.first_step,80),date:fmt(add(parse(ai.start),j)),on:true}));
+  }catch(e){ai.err=e&&e.code==='rate_limited'?'요청이 많아요. 잠시 뒤에 다시 시도해 주세요.':e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요.':(e&&e.message)||'계획을 만들지 못했어요.'}
+  ai.busy=false;renderAI();
+}
+async function sendAI(){const items=ai.items.filter(x=>x.on).map(x=>({id:uid(),t:x.t,date:x.date,step:x.step,done:false,doneAt:'',note:''}));if(!items.length)return;
+  if(ai.id===me){const p=mine();await savePlan({...p,tasks:[...p.tasks,...items].slice(0,300)});ensureMember();if(ai.goal&&!(members[me]||{}).goal)saveGoal(ai.goal);status('내 계획에 '+items.length+'개를 넣었어요.')}
+  else{const to=ai.id;await w(()=>db.doc('inbox/'+to).set({from:me,goal:ai.goal,tasks:items,at:Date.now()}),'보내기');inboxes[to]=1;status(nm(to)+'님에게 계획을 보냈어요. 친구가 시작하기를 누르면 들어가요.')}
+  ai=null;$('#aiSec').hidden=true;render();
+}
+function saveGoal(g){members[me]={...(members[me]||{joined:today}),goal:g};render();return w(()=>db.doc('members/'+me).set({uid:me,goal:g,joined:(members[me]||{}).joined||today,room}),'목표')}
+
+/* ---------- room gate ---------- */
+async function setRoom(c){if(c===room&&roomName)return;room=c;
+  if(room){try{const s=await db.doc('rooms/'+room).get();roomName=s.exists?str(s.data().name,30):'';roomBy=s.exists?str(s.data().by,80):''}catch(e){}}else{roomName='';roomBy='';view='me'}
+  $('#gate').hidden=!!room;applyView();
+  $('#roomInfo').innerHTML=room?`<span class="pill">${esc(roomName||'스터디방')}</span><span class="code">${room}</span>${isAdmin()?'<button class="btn" data-view></button>':''}<button class="btn" data-copy>코드 복사</button><button class="btn" data-leave>나가기</button>`:'';
+  render()}
+function applyView(){if(!isAdmin())view='me';$('#app').hidden=!room||view==='admin';$('#adminSec').hidden=!room||view!=='admin';
+  $('#goalSub').textContent=isAdmin()?'목표를 적어 두면 내 카드에 보여요.':'목표를 보내면 관리자가 AI로 계획을 만들어 보내 줘요.';$('#goalSave').textContent=isAdmin()?'목표 저장':'목표 보내기'}
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const r=new Uint32Array(6);crypto.getRandomValues(r);r.forEach(n=>c+=A[n%A.length]);return c}
+async function joinRoom(c,err){c=c.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!CODE.test(c)){err.textContent='코드는 영문과 숫자 6자리예요. (O, 0, I, 1은 쓰지 않아요)';return}
+  try{const s=await db.doc('rooms/'+c).get();if(!s.exists){err.textContent='그런 코드의 방이 없어요. 다시 확인해 주세요.';return}}catch(e){err.textContent='확인하지 못했어요. 다시 시도해 주세요.';return}
+  err.textContent='';members[me]={goal:'',joined:today,...(members[me]||{}),room:c};
+  await w(()=>db.doc('members/'+me).set({uid:me,goal:members[me].goal,joined:members[me].joined,room:c}),'입장');setRoom(c)}
+document.addEventListener('submit',async ev=>{
+  if(ev.target.id==='joinF'){ev.preventDefault();joinRoom($('#codeIn').value,$('#joinErr'))}
+  if(ev.target.id==='makeF'){ev.preventDefault();const name=$('#roomName').value.trim().slice(0,30)||'스터디방';let c='';
+    for(let k=0;k<5;k++){c=newCode();try{const s=await db.doc('rooms/'+c).get();if(!s.exists)break}catch(e){}}
+    await w(()=>db.doc('rooms/'+c).set({code:c,name,by:me,at:Date.now()}),'방 만들기');
+    $('#made').innerHTML=`<div class="made"><span>방을 만들었어요. 친구에게 이 코드를 알려 주세요.</span><span class="code">${c}</span><button class="btn pri" type="button" data-enter="${c}">이 방으로 들어가기</button></div>`}
+});
+document.addEventListener('click',ev=>{const T=ev.target;
+  const en=T.closest('[data-enter]');if(en){joinRoom(en.dataset.enter,$('#joinErr'));return}
+  if(T.closest('[data-view]')){view=view==='admin'?'me':'admin';applyView();render();window.scrollTo(0,0);return}
+  if(T.closest('[data-copy]')){navigator.clipboard&&navigator.clipboard.writeText(room).then(()=>status('코드를 복사했어요: '+room),()=>status('복사하지 못했어요. 코드: '+room));return}
+  if(T.closest('[data-leave]')){const g=document.getElementById('leaveOk');if(!g){T.closest('[data-leave]').outerHTML='<button class="btn" id="leaveOk" style="border-color:var(--hot);color:var(--hot)">정말 나가기</button>';return}}
+  if(T.id==='leaveOk'){members[me]={...(members[me]||{}),room:''};w(()=>db.doc('members/'+me).set({uid:me,goal:members[me].goal||'',joined:members[me].joined||today,room:''}),'나가기');setRoom('')}
+});
+$('#codeIn').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)});
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{const T=ev.target;
+  const b=T.closest('[data-t]');if(b){const t=b.dataset.t;if(t==='stop'&&TM)stopT(false);else if(t==='idle'){PR=null;tKey='';updateTimer()}else startT(t);return}
+  const a=T.closest('[data-ai]');if(a){if(!loaded&&a.dataset.ai===me)return;openAI(a.dataset.ai);return}
+  if(T.closest('[data-aigo]')){runAI();return}
+  if(T.closest('[data-aiclose]')){ai=null;$('#aiSec').hidden=true;return}
+  if(T.closest('[data-aisend]')){sendAI();return}
+  const d=T.closest('[data-del]');if(d&&loaded){const p=mine();savePlan({...p,tasks:p.tasks.filter(t=>t.id!==d.dataset.del)});return}
+  const ib=T.closest('[data-inbox]');if(ib&&inbox&&loaded){const ok=ib.dataset.inbox==='ok',got=inbox;inbox=null;
+    if(ok){const p=mine();savePlan({...p,tasks:[...p.tasks,...got.tasks.map(t=>({...t,id:uid()}))].slice(0,300)});ensureMember();if(got.goal&&!(members[me]||{}).goal)saveGoal(got.goal)}
+    w(()=>db.doc('inbox/'+me).delete(),'알림');render();return}
+  if(T.id==='load8'&&loaded){const p=mine();savePlan({...p,tasks:[...p.tasks,...T8.map((t,i)=>({id:uid(),t,date:fmt(add(new Date(),i)),step:F8[i],done:false,doneAt:'',note:''}))]});ensureMember();return}
+  if(T.id==='goalSave'&&me&&db){saveGoal($('#goal').value.trim().slice(0,200));$('#goalMsg').textContent=isAdmin()?'저장했어요':'관리자에게 보냈어요';setTimeout(()=>{$('#goalMsg').textContent=''},2000)}
+});
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.matches('input[data-done]')&&loaded){const p=mine();savePlan({...p,tasks:p.tasks.map(x=>x.id===t.dataset.done?{...x,done:t.checked,doneAt:t.checked?today:''}:x)});setStat(stats[me]&&stats[me].until>Date.now()?stats[me].state:'idle',stats[me]?stats[me].until:0,stats[me]?stats[me].task:'');return}
+  if(t.matches('input[data-aion]')&&ai&&ai.items){ai.items[Number(t.dataset.aion)].on=t.checked;readAI();renderAI();return}
+  if(t.matches('#aiG,#aiD,#aiM,#aiS')&&ai)readAI();
+});
+document.addEventListener('focusout',ev=>{const t=ev.target;if(!t.matches||!t.matches('textarea[data-note]')||!loaded)return;const p=mine(),v=t.value.slice(0,1000),cur=p.tasks.find(x=>x.id===t.dataset.note);
+  if(cur&&cur.note!==v)savePlan({...p,tasks:p.tasks.map(x=>x.id===cur.id?{...x,note:v}:x)});setTimeout(render,0)});
+document.addEventListener('submit',ev=>{if(ev.target.id!=='addf')return;ev.preventDefault();const v=$('#addT').value.trim(),d=$('#addD').value;if(!v||!iso.test(d)||!loaded)return;
+  const p=mine();$('#addT').value='';$('#addT').blur();savePlan({...p,tasks:[...p.tasks,{id:uid(),t:v.slice(0,80),date:d,step:'',done:false,doneAt:'',note:''}]});ensureMember()});
+
+/* ---------- connect ---------- */
+$('#gate').hidden=true;updateTimer();render();
+(async()=>{
+  if(!(window.claude&&typeof claude.use==='function')){status('claude.ai에서 열어야 친구와 함께 쓸 수 있어요.');$('#mine').innerHTML='<p class="empty">claude.ai에서 이 페이지를 열어 주세요.</p>';return}
+  const to=setTimeout(()=>status('연결이 늦어지고 있어요. 잠시 후 새로고침해 주세요.'),10000);
+  try{[db,U]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
+  clearTimeout(to);
+  if(!db||!U){status('저장소에 연결하지 못했어요. 로그인 상태를 확인해 주세요.');$('#mine').innerHTML='<p class="empty">로그인한 상태에서 공유받은 사람만 쓸 수 있어요.</p>';return}
+  try{me=await U.id();isOwner=!!(await U.isOwner());const c=await U.can('data.write');canWrite=c!==false;const p=await U.me();if(p&&p.name)names[me]=p.name}catch(e){}
+  status('연결됨 · 친구 상태는 실시간으로 바뀌어요');
+  if(canWrite)['#codeIn','#joinB','#roomName','#makeB'].forEach(s=>$(s).disabled=false);else $('#joinErr').textContent='보기 권한만 있어요. 공유한 사람에게 참여 권한을 받아 주세요.';
+  const fetchNames=async ids=>{const need=ids.filter(i=>!(i in names));if(!need.length)return;try{const ps=await U.profiles(need);need.forEach(i=>{names[i]=(ps&&ps[i]&&ps[i].name)||''});render()}catch(e){}};
+  setTimeout(()=>{if(!mLoaded){$('#gate').hidden=false}},4000);
+  db.collection('members').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const v=x.data();if(v&&typeof v.uid==='string')o[v.uid]={goal:str(v.goal,200),joined:iso.test(v.joined)?v.joined:'',room:CODE.test(v.room)?v.room:''}});members=o;mLoaded=true;setRoom((o[me]||{}).room||'');fetchNames(Object.keys(o));render()},()=>{});
+  db.collection('plans').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const v=x.data();if(v&&typeof v.uid==='string')o[v.uid]=cleanPlan(v)});plans=o;loaded=true;fetchNames(Object.keys(o));render()},()=>status('계획을 불러오지 못했어요.'));
+  db.collection('status').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const v=x.data();const c=cleanStat(v);if(c&&typeof v.uid==='string')o[v.uid]=c});stats=o;renderStrip()},()=>{});
+  db.collection('inbox').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const v=x.data();if(v&&Array.isArray(v.tasks)&&v.tasks.length)o[x.id]=1});inboxes=o;renderAdmin()},()=>{});
+  db.doc('inbox/'+me).onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;if(!s.exists){inbox=null;renderInbox();return}const v=s.data();
+    inbox={from:str(v.from,80),goal:str(v.goal,200),tasks:(Array.isArray(v.tasks)?v.tasks:[]).map(cleanTask).filter(Boolean).slice(0,90)};if(inbox.from)fetchNames([inbox.from]);renderInbox()},()=>{});
+  try{sample=await claude.use('sample')}catch(e){sample=null}render();
+})();
+}
+</script>
+</body>
+</html>
