@@ -6,18 +6,18 @@
 <title>PM·PO·QA 8주 로드맵</title>
 <meta name="claude:search" content="PM, PO, QA 직무 준비를 위한 8주 공부 플래너로, 상단 메뉴에서 오늘·일정 캘린더·로드맵 화면을 오간다. 오늘 화면은 그날 과제 하나와 작게 쪼갠 단계, 원형 집중 타이머(5분만 하기, 25분 집중)를 보여 준다. 로드맵은 주차별 단계가 지하철 노선처럼 이어지고 아래에 주차별 과제 체크리스트가 있으며, 캘린더는 날짜마다 그날의 공부 과제가 들어간 월간 달력이다. 개인 일정을 추가하고 공부 못 하는 날을 표시하면 계획이 자동으로 뒤로 밀리는 학습 플래너.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap">
 <style>
 /* VOICE: 차분한 업무 도구, 매일 열어 보는 플래너
    IDEA: 지하철 노선도 — 8개 역(주차)이 4개 노선(기획·QA·PO·데이터)으로 이어진다
    PICTURE: 진행률이 역마다 채워지는 노선 로드맵 + 과제가 적힌 월간 캘린더
-   COLOUR and TYPE: 흰 바탕·잉크, 기본 핑크 테마(사용자가 바꿀 수 있음); Noto Serif KR 제목 + Pretendard 본문
+   COLOUR and TYPE: 흰 바탕·잉크, 기본 핑크 테마; 제목 Pretendard 800(설정에서 Jua·Gaegu 선택) + Pretendard 본문, 글은 최소로
    LAYOUT: 상단 제목·진행률, 노선 로드맵 전폭, 아래 캘린더와 날짜 패널 2단(좁으면 세로) */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf5);--mute:light-dark(#646876,#9a9db0);--line:light-dark(#e2e4ea,#262939);--p1:light-dark(#d6336c,#ff7aa8);--p2:light-dark(#a61e70,#f08cc6);--p3:light-dark(#e8590c,#ff9a6b);--p4:light-dark(#7048e8,#a99bff);--soft:color-mix(in srgb,var(--p1) 7%,var(--bg))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Noto Serif KR",serif;line-height:1.1;text-wrap:balance;margin:0}
+h1,h2{font-family:var(--hf,Pretendard),"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:var(--hw,800);letter-spacing:var(--hl,-.02em);line-height:1.15;text-wrap:balance;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
@@ -36,8 +36,14 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:
 .kpi strong{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi input{height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 #status{font-size:13px;color:var(--mute)}
-#bk:not([hidden]){display:flex;gap:8px;flex-wrap:wrap}
-.kpi .themes,.themes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.themes>span{font-size:13px;color:var(--mute);margin-right:2px}
+.gear{align-self:center}
+.setp{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;background:var(--soft)}
+.setp[hidden],.srow[hidden]{display:none}
+.srow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.srow>span{width:52px;font-size:14px;font-weight:700;color:var(--mute)}
+.fonts{display:flex;flex-wrap:wrap;gap:6px}.fonts button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:18px}
+.fonts button[aria-pressed=true]{border:2px solid var(--p1);color:var(--p1)}
+#status{margin:0;font-size:13px;color:var(--mute)}
+.kpi .themes,.themes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
 .sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
 .swc{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:conic-gradient(#e64980,#fab005,#40c057,#228be6,#7950f2,#e64980);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer}
@@ -45,19 +51,20 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:
 </style>
 <header class="band" style="padding-bottom:0">
 <div class="wrap top">
-<div>
-<h1>PM·PO·QA 8주 로드맵</h1>
-<p>기획·디자인 4주 → QA 2주 → PO 1주 → 데이터·포트폴리오 1주. 그날 체크하지 못한 과제는 다음 날로 자동으로 넘어가고, 공부 못 하는 날을 표시하면 남은 계획이 하루씩 밀려요.</p>
-</div>
+<h1>PM·PO·QA 8주</h1>
 <div class="kpi">
-<div><small>진행률</small><strong id="pct">0%</strong></div>
-<div><small>예상 종료일 <span id="delta"></span></small><strong id="end">—</strong></div>
-<div><label for="start"><small>시작일</small></label><input id="start" type="date"></div>
-<div class="themes" id="themes" role="group" aria-label="테마 색"></div>
-<div id="bk" hidden><button class="btn" id="exp" type="button">백업 내보내기</button><label class="btn" style="display:inline-flex;align-items:center">백업 가져오기<input id="imp" type="file" accept="application/json" hidden></label></div>
+<div><small>진행</small><strong id="pct">0%</strong></div>
+<div><small>끝나는 날 <span id="delta"></span></small><strong id="end">—</strong></div>
+<button class="btn gear" id="setBtn" type="button" aria-expanded="false" aria-controls="setPanel">설정</button>
 </div>
 </div>
-<div class="wrap" id="status">불러오는 중…</div>
+<div class="wrap setp" id="setPanel" hidden>
+<div class="srow"><span>시작일</span><input id="start" type="date" aria-label="시작일"></div>
+<div class="srow"><span>테마</span><div class="themes" id="themes" role="group" aria-label="테마 색"></div></div>
+<div class="srow"><span>글꼴</span><div class="fonts" id="fonts" role="group" aria-label="제목 글꼴"></div></div>
+<div class="srow" id="bk" hidden><span>백업</span><div class="themes"><button class="btn" id="exp" type="button">내보내기</button><label class="btn" style="display:inline-flex;align-items:center">가져오기<input id="imp" type="file" accept="application/json" hidden></label></div></div>
+<p id="status"></p>
+</div>
 </header>
 
 <style>
@@ -102,7 +109,9 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:
 .steps .x,.lk .x{min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);border-radius:8px}
 form.addstep{display:flex;gap:8px;margin-bottom:18px}form.addstep input{flex:1;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .finish{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--soft);font-weight:700;font-size:17px;cursor:pointer}
-.golog{display:inline-block;margin-top:12px;color:var(--p1);font-weight:700}
+.golog{color:var(--p1);font-weight:700;white-space:nowrap}
+.frow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.frow .finish{flex:1 1 220px}
+.tg{font-style:normal;font-size:13px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:99px;padding:2px 9px;margin-right:10px;white-space:nowrap}
 .tright{display:grid;justify-items:center;gap:14px;border:1px solid var(--line);border-radius:20px;padding:24px 18px}
 .timer{position:relative;width:min(100%,280px);aspect-ratio:1}
 .timer svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -270,24 +279,27 @@ const F=['피그마 공식 입문 영상 첫 편 틀기','버튼 하나에 오�
 '자동화할 흐름 후보 적기','npm init playwright 실행하기','페이지 객체 파일 하나 만들기','Postman에서 GET 요청 하나 보내기','.github/workflows 파일 만들기','테스트 하나 일부러 깨뜨려 보기','문서 제목과 소제목 3개 쓰기',
 '스크럼 가이드 목차 훑기','스토리 하나를 형식대로 쓰기','RICE 표 머리글 만들기','에픽 3개 이름 정하기','이번 스프린트 목표 한 문장 쓰기','Now 칸에 항목 3개 넣기','선생님용 보고 3줄 쓰기',
 'Rels 북극성 지표 후보 2개 적기','DB 접속해서 테이블 목록 보기','추적할 이벤트 이름 5개 적기','개선 전 지표 하나 기록하기','케이스 스터디 목차 정하기','이력서 파일 하나 복사하기','3분 발표 첫 문장 쓰기'];
-const defSteps=i=>['시작하기 (2분): '+F[i],'본 공부: 25분 집중 '+Math.round((S.goal||120)/30)+'세트','마무리 (10분): 결과물 저장하고 한 줄 기록'].map(t=>({t,d:false}));
+const defSteps=i=>[{tg:'2분',t:F[i]},{tg:'25분×'+Math.round((S.goal||120)/30),t:'본 공부'},{tg:'10분',t:'저장하고 한 줄 기록'}].map(x=>({...x,d:false}));
 const cleanSteps=v=>{if(!v||typeof v!=='object')return null;const i=Number(v.i);if(!Number.isInteger(i)||i<0||i>=T.length||!Array.isArray(v.list))return null;
-  return{i,list:v.list.filter(x=>x&&typeof x.t==='string').slice(0,12).map(x=>({t:x.t.slice(0,80),d:!!x.d}))}};
+  return{i,list:v.list.filter(x=>x&&typeof x.t==='string').slice(0,12).map(x=>({t:x.t.slice(0,80),d:!!x.d,...(typeof x.tg==='string'&&x.tg?{tg:x.tg.slice(0,12)}:{})}))}};
 const cleanFocus=v=>{const o={};if(v&&typeof v==='object')for(const[k,m]of Object.entries(v))if(iso.test(k)&&Number.isFinite(m)&&m>=0)o[k]=Math.min(1440,Math.round(m));return o};
 const THEMES={pink:['핑크',[['#d6336c','#ff7aa8'],['#a61e70','#f08cc6'],['#e8590c','#ff9a6b'],['#7048e8','#a99bff']]],
   blue:['파랑',[['#1d2bd8','#7f89ff'],['#0a7a7b','#3cc8c4'],['#cf5317','#ff9a5c'],['#a3286b','#f07ab8']]],
   green:['초록',[['#2b8a3e','#63d47a'],['#0b7285','#4fc3d6'],['#e67700','#ffb347'],['#5f3dc4','#a99bff']]],
   purple:['보라',[['#6741d9','#a78bfa'],['#c2255c','#f783ac'],['#0b7285','#4fc3d6'],['#e67700','#ffb347']]]};
 const hex=/^#[0-9a-fA-F]{6}$/;
-function readTheme(v){if(v&&(THEMES[v.theme]||v.theme==='custom'))S.theme=v.theme;if(v&&hex.test(v.custom))S.custom=v.custom}
+const FONTS={clean:['깔끔','Pretendard','800','-.02em'],round:['둥글게','Jua','400','0'],hand:['손글씨','Gaegu','700','0']};
+function readTheme(v){if(v&&FONTS[v.font])S.font=v.font;if(v&&(THEMES[v.theme]||v.theme==='custom'))S.theme=v.theme;if(v&&hex.test(v.custom))S.custom=v.custom}
 function applyTheme(){const r=document.documentElement.style,t=THEMES[S.theme]||THEMES.pink;
   t[1].forEach((p,i)=>r.setProperty('--p'+(i+1),`light-dark(${p[0]},${p[1]})`));
   if(S.theme==='custom'&&hex.test(S.custom))r.setProperty('--p1',S.custom);
+  const f=FONTS[S.font]||FONTS.clean;r.setProperty('--hf',`"${f[1]}"`);r.setProperty('--hw',f[2]);r.setProperty('--hl',f[3]);
+  $('#fonts').innerHTML=Object.entries(FONTS).map(([k,v])=>`<button type="button" data-font="${k}" aria-pressed="${S.font===k}" style="font-family:'${v[1]}',sans-serif;font-weight:${v[2]}">${v[0]}</button>`).join('');
   if(document.activeElement&&document.activeElement.id==='custColor')return;
-  $('#themes').innerHTML='<span>테마</span>'+Object.entries(THEMES).map(([k,[n,c]])=>`<button class="sw" type="button" data-theme="${k}" aria-pressed="${S.theme===k}" aria-label="${n}" title="${n}" style="--c:${c[0][0]}"></button>`).join('')+
+  $('#themes').innerHTML=Object.entries(THEMES).map(([k,[n,c]])=>`<button class="sw" type="button" data-theme="${k}" aria-pressed="${S.theme===k}" aria-label="${n}" title="${n}" style="--c:${c[0][0]}"></button>`).join('')+
     `<label class="swc${S.theme==='custom'?' on':''}" title="직접 고르기"><input type="color" id="custColor" value="${S.custom}" aria-label="직접 색 고르기"></label>`}
 const LS='pmpoqa-roadmap-v1';
-let S={start:'2026-12-11',events:[],at:{},logs:{},steps:{},focus:{},goal:120,theme:'pink',custom:'#d6336c'};
+let S={start:'2026-12-11',events:[],at:{},logs:{},steps:{},focus:{},goal:120,theme:'pink',custom:'#d6336c',font:'clean'};
 const cleanLog=l=>{if(!l||typeof l!=='object')return null;const i=Number(l.i);if(!Number.isInteger(i)||i<0||i>=T.length)return null;
   return{i,note:typeof l.note==='string'?l.note.slice(0,4000):'',links:Array.isArray(l.links)?l.links.filter(u=>typeof u==='string'&&u.startsWith('https://')).slice(0,20):[],
   files:Array.isArray(l.files)?l.files.filter(f=>f&&typeof f.id==='string'&&/^[\w.-]+$/.test(f.id)).map(f=>({id:f.id,name:String(f.name||'파일').slice(0,80),type:String(f.type||'')})).slice(0,30):[]}};
@@ -328,7 +340,7 @@ function renderTop(P){
   $('#pct').textContent=Math.round(doneN()/T.length*100)+'%';
   $('#end').textContent=fmtK(P.end);
   const diff=Math.round((parse(P.end)-parse(P.base))/864e5);
-  $('#delta').textContent=diff>0?`· 계획보다 ${diff}일 늦음`:diff<0?`· 계획보다 ${-diff}일 빠름`:'· 계획대로';
+  $('#delta').textContent=diff>0?`+${diff}일`:diff<0?`${diff}일`:'';
   $('#start').value=S.start;
 }
 function weekRange(P,w){const ks=P.dates.slice(w*7,w*7+7).sort();return[ks[0],ks[6]]}
@@ -408,18 +420,17 @@ function renderToday(P){
   else if(!tt)L=`<p class="eyebrow">${fmtK(today)}</p><h2 class="big">${doneT.length?'오늘 과제를 끝냈어요':'오늘은 계획된 과제가 없어요'}</h2><p class="sub">${doneT.map(i=>esc(T[i])).join(', ')}</p><button class="btn" data-t="ahead">다음 과제 미리 하기</button>`;
   else{const i=tt.i,w=Math.floor(i/7),p=ph(w),st=stepsOf(i),nx=st.findIndex(x=>!x.d);
     L=`<div style="--c:var(--${p.c})"><p class="eyebrow">${fmtK(today)} · ${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}</p><h2 class="big">${esc(T[i])}</h2>
-<p class="sub">${nx<0?'단계를 다 했어요. 아래에서 완료로 표시해요.':nx===0?'첫 단계만 하면 돼요. 나머지는 그다음에 생각해요.':'좋아요, 다음 단계로 가요.'} (${st.filter(x=>x.d).length}/${st.length})</p>
-<ol class="steps">${st.map((x,j)=>`<li class="${x.d?'d':''}${j===nx?' next':''}"><label><input type="checkbox" data-step="${i}:${j}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label><button class="x" data-rmstep="${i}:${j}" aria-label="단계 삭제">✕</button></li>`).join('')}</ol>
+<p class="sub">${st.filter(x=>x.d).length}/${st.length} 단계${nx===0?' · 첫 단계만 하면 돼요':''}</p>
+<ol class="steps">${st.map((x,j)=>`<li class="${x.d?'d':''}${j===nx?' next':''}"><label><input type="checkbox" data-step="${i}:${j}" ${x.d?'checked':''}><span>${x.tg?`<em class="tg">${esc(x.tg)}</em>`:''}${esc(x.t)}</span></label><button class="x" data-rmstep="${i}:${j}" aria-label="단계 삭제">✕</button></li>`).join('')}</ol>
 <form class="addstep" data-addstep="${i}"><input type="text" maxlength="80" placeholder="단계 추가 (예: 참고 영상 하나 보기)" aria-label="단계 추가"><button class="btn">추가</button></form>
-<label class="finish"><input type="checkbox" data-i="${i}">과제 끝! 완료로 표시하기</label>
-<a class="golog" href="#calendar">공부 기록 남기러 가기 →</a></div>`}
+<div class="frow"><label class="finish"><input type="checkbox" data-i="${i}">과제 완료</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
   box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
 }
 function goalHTML(){const fm=S.focus[today]||0,G=S.goal||120,n=Math.round(G/30),T25=n*25,k=Math.min(n,Math.floor(fm/25));
   return `<div class="goal"><div class="gh"><span>오늘 목표</span><select id="goalSel" aria-label="하루 목표 시간">${[60,90,120,150,180].map(m=>`<option value="${m}" ${m===G?'selected':''}>${m%60?Math.floor(m/60)+'시간 '+m%60+'분':m/60+'시간'}</option>`).join('')}</select></div>
 <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${T25}" aria-valuenow="${fm}"><i style="width:${Math.min(100,fm/T25*100)}%"></i></div>
-<p class="fm">집중 세트 <strong>${k}/${n}</strong> · 집중 <strong>${fm}분</strong> / ${T25}분${fm>=T25?' · 오늘 목표 달성!':''}</p><p class="fm" style="font-size:13px">25분 집중 + 5분 휴식 × ${n}세트, 시작·마무리 포함 약 ${G/60}시간</p></div>`}
+<p class="fm">세트 <strong>${k}/${n}</strong> · <strong>${fm}</strong>/${T25}분${fm>=T25?' · 달성!':''}</p></div>`}
 const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
 function remain(){return TM?(TM.paused?TM.left:TM.end-Date.now()):25*60000}
 function updateTimer(){
@@ -451,7 +462,7 @@ const putDone=()=>write(()=>db.doc('meta/progress').set({at:S.at}),'진행 상�
 const putLog=i=>write(()=>db.doc('logs/t'+i).set({...lg(i),i}),'기록');
 const putSteps=i=>write(()=>db.doc('steps/t'+i).set({i,list:stepsOf(i)}),'단계');
 const putFocus=()=>write(()=>db.doc('meta/focus').set({days:S.focus}),'집중 시간');
-const putStart=()=>write(()=>db.doc('meta/settings').set({start:S.start,goal:S.goal,theme:S.theme,custom:S.custom}),'설정');
+const putStart=()=>write(()=>db.doc('meta/settings').set({start:S.start,goal:S.goal,theme:S.theme,custom:S.custom,font:S.font}),'설정');
 
 $('#f-kind').innerHTML=KINDS.map(k=>`<option>${k}</option>`).join('');
 $('#form').addEventListener('submit',ev=>{ev.preventDefault();
@@ -520,7 +531,9 @@ route();
 $('#prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});
 $('#next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});
 $('#todayBtn').addEventListener('click',()=>{sel=today;view=null;$('#f-date').value=today;render()});
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-theme]');if(!b)return;S.theme=b.dataset.theme;saveLocal();render();putStart()});
+document.addEventListener('click',ev=>{const fb=ev.target.closest('[data-font]');if(fb){S.font=fb.dataset.font;saveLocal();render();putStart();return}
+  if(ev.target.closest('#setBtn')){const p=$('#setPanel'),o=p.hidden;p.hidden=!o;$('#setBtn').setAttribute('aria-expanded',String(o));return}
+  const b=ev.target.closest('[data-theme]');if(!b)return;S.theme=b.dataset.theme;saveLocal();render();putStart()});
 let ctm=null;document.addEventListener('input',ev=>{if(ev.target.id!=='custColor'||!hex.test(ev.target.value))return;S.theme='custom';S.custom=ev.target.value;
   document.documentElement.style.setProperty('--p1',S.custom);saveLocal();clearTimeout(ctm);ctm=setTimeout(()=>{render();putStart()},400)});
 document.addEventListener('change',ev=>{if(ev.target.id!=='goalSel')return;const v=Number(ev.target.value);if([60,90,120,150,180].includes(v)){S.goal=v;render();putStart()}});
@@ -530,9 +543,9 @@ render();
 status('이 브라우저에 저장 중');
 const timer=setTimeout(()=>{if(!db)status('이 브라우저에만 저장 중이에요. 다른 기기에서는 보이지 않아요.')},10000);
 if(LOCAL){clearTimeout(timer);assets=localAssets;$('#bk').hidden=false;
-  status('이 브라우저에만 저장돼요. 가끔 백업을 내보내 두세요.');
+  status('이 브라우저에만 저장돼요. 가끔 백업해 두세요.');
   (async()=>{for(const l of Object.values(S.logs))for(const f of l.files)if(!urls[f.id]){try{const b=await tx('readonly',st=>st.get(f.id));if(b)urls[f.id]=URL.createObjectURL(b)}catch(e){}}render()})();
-  $('#exp').addEventListener('click',()=>{const b=new Blob([JSON.stringify({app:'pmpoqa-roadmap',v:2,start:S.start,events:S.events,at:S.at,logs:S.logs,steps:S.steps,focus:S.focus,goal:S.goal,theme:S.theme,custom:S.custom},null,2)],{type:'application/json'});
+  $('#exp').addEventListener('click',()=>{const b=new Blob([JSON.stringify({app:'pmpoqa-roadmap',v:2,start:S.start,events:S.events,at:S.at,logs:S.logs,steps:S.steps,focus:S.focus,goal:S.goal,theme:S.theme,custom:S.custom,font:S.font},null,2)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pmpoqa-backup-'+today+'.json';document.body.append(a);a.click();a.remove()});
   $('#imp').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
     try{const v=JSON.parse(await f.text());if(!v||v.app!=='pmpoqa-roadmap')throw 0;
@@ -544,7 +557,7 @@ if(LOCAL){clearTimeout(timer);assets=localAssets;$('#bk').hidden=false;
 }
 if(!LOCAL)(async()=>{
   try{db=window.claude&&claude.use?await claude.use('db'):null}catch(e){db=null}
-  if(!db)return;clearTimeout(timer);status('저장소에 연결됨 · 다른 기기에서도 같은 일정이 보여요');
+  if(!db)return;clearTimeout(timer);status('자동 저장 중 · 다른 기기에서도 보여요');
   db.collection('events').onSnapshot(s=>{
     if(s.metadata&&s.metadata.fromCache)return;
     const remote=s.docs.map(x=>x.data()).filter(x=>x&&typeof x.id==='string'&&typeof x.date==='string');
