@@ -294,7 +294,7 @@ setInterval(()=>{if(TM)updateTimer()},250);
 setInterval(renderStrip,15000);
 
 /* ---------- AI plan ---------- */
-function openAI(id){const g=(members[id]||{}).goal||'';ai={id,goal:g,days:14,mins:60,start:today,items:null,busy:false,err:''};$('#aiSec').hidden=false;renderAI();$('#aiSec').scrollIntoView({behavior:'smooth'})}
+function openAI(id){const g=(members[id]||{}).goal||'';ai={id,goal:g,days:14,mins:120,start:today,items:null,busy:false,err:''};$('#aiSec').hidden=false;renderAI();$('#aiSec').scrollIntoView({behavior:'smooth'})}
 function renderAI(){const a=ai,box=$('#ai'),ae=document.activeElement;if(ae&&box.contains(ae)&&(ae.tagName==='TEXTAREA'||ae.tagName==='INPUT'))return;
   const who=a.id===me?'내':nm(a.id)+'의';
   let h=`<h2>${esc(who)} 계획 만들기</h2><p class="sub">${a.id===me?'목표를 하루 단위 할 일로 쪼개서 내 계획에 넣어요.':'만든 계획을 '+esc(nm(a.id))+'님에게 보내면, 받기를 눌렀을 때 계획에 들어가요.'}</p>

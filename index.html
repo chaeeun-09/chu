@@ -108,6 +108,9 @@ form.addstep{display:flex;gap:8px;margin-bottom:18px}form.addstep input{flex:1;h
 .tbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .tprompt{text-align:center;display:grid;gap:10px;justify-items:center}.tprompt p{margin:0;font-weight:700;font-size:17px}
 .fm{margin:0;color:var(--mute)}.fm strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.goal{width:100%;display:grid;gap:8px}.gh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.gh select{height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.bar{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--p1);border-radius:99px;transition:width .3s}
 </style>
 <section class="band" id="v-today" hidden style="padding-top:28px"><div class="today" id="todaybox"></div></section>
 
@@ -261,17 +264,17 @@ const F=['피그마 공식 입문 영상 첫 편 틀기','버튼 하나에 오�
 '자동화할 흐름 후보 적기','npm init playwright 실행하기','페이지 객체 파일 하나 만들기','Postman에서 GET 요청 하나 보내기','.github/workflows 파일 만들기','테스트 하나 일부러 깨뜨려 보기','문서 제목과 소제목 3개 쓰기',
 '스크럼 가이드 목차 훑기','스토리 하나를 형식대로 쓰기','RICE 표 머리글 만들기','에픽 3개 이름 정하기','이번 스프린트 목표 한 문장 쓰기','Now 칸에 항목 3개 넣기','선생님용 보고 3줄 쓰기',
 'Rels 북극성 지표 후보 2개 적기','DB 접속해서 테이블 목록 보기','추적할 이벤트 이름 5개 적기','개선 전 지표 하나 기록하기','케이스 스터디 목차 정하기','이력서 파일 하나 복사하기','3분 발표 첫 문장 쓰기'];
-const defSteps=i=>[F[i]+' (2분)','타이머 켜고 25분 이어서 하기','결과물 저장하고 한 줄 기록 남기기'].map(t=>({t,d:false}));
+const defSteps=i=>['시작하기 (2분): '+F[i],'본 공부: 25분 집중 '+Math.round((S.goal||120)/30)+'세트','마무리 (10분): 결과물 저장하고 한 줄 기록'].map(t=>({t,d:false}));
 const cleanSteps=v=>{if(!v||typeof v!=='object')return null;const i=Number(v.i);if(!Number.isInteger(i)||i<0||i>=T.length||!Array.isArray(v.list))return null;
   return{i,list:v.list.filter(x=>x&&typeof x.t==='string').slice(0,12).map(x=>({t:x.t.slice(0,80),d:!!x.d}))}};
 const cleanFocus=v=>{const o={};if(v&&typeof v==='object')for(const[k,m]of Object.entries(v))if(iso.test(k)&&Number.isFinite(m)&&m>=0)o[k]=Math.min(1440,Math.round(m));return o};
 const LS='pmpoqa-roadmap-v1';
-let S={start:'2026-12-11',events:[],at:{},logs:{},steps:{},focus:{}};
+let S={start:'2026-12-11',events:[],at:{},logs:{},steps:{},focus:{},goal:120};
 const cleanLog=l=>{if(!l||typeof l!=='object')return null;const i=Number(l.i);if(!Number.isInteger(i)||i<0||i>=T.length)return null;
   return{i,note:typeof l.note==='string'?l.note.slice(0,4000):'',links:Array.isArray(l.links)?l.links.filter(u=>typeof u==='string'&&u.startsWith('https://')).slice(0,20):[],
   files:Array.isArray(l.files)?l.files.filter(f=>f&&typeof f.id==='string'&&/^[\w.-]+$/.test(f.id)).map(f=>({id:f.id,name:String(f.name||'파일').slice(0,80),type:String(f.type||'')})).slice(0,30):[]}};
 const fromDone=v=>{const o={};if(v&&typeof v.at==='object'&&v.at){for(const[k,d]of Object.entries(v.at)){const n=Number(k);if(Number.isInteger(n)&&n>=0&&n<T.length&&iso.test(d))o[n]=d}}else if(Array.isArray(v&&v.done)){v.done.filter(Number.isInteger).forEach(n=>{if(n>=0&&n<T.length)o[n]=today})}return o};
-try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&typeof v==='object'){if(v.v2&&typeof v.start==='string'&&iso.test(v.start))S.start=v.start;if(Array.isArray(v.events))S.events=v.events;S.at=fromDone(v);if(v.logs&&typeof v.logs==='object')Object.values(v.logs).forEach(l=>{const c=cleanLog(l);if(c)S.logs[c.i]=c});if(v.steps&&typeof v.steps==='object')Object.entries(v.steps).forEach(([i,list])=>{const c=cleanSteps({i,list});if(c)S.steps[c.i]=c.list});S.focus=cleanFocus(v.focus)}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&typeof v==='object'){if(v.v2&&typeof v.start==='string'&&iso.test(v.start))S.start=v.start;if(Array.isArray(v.events))S.events=v.events;S.at=fromDone(v);if(v.logs&&typeof v.logs==='object')Object.values(v.logs).forEach(l=>{const c=cleanLog(l);if(c)S.logs[c.i]=c});if(v.steps&&typeof v.steps==='object')Object.entries(v.steps).forEach(([i,list])=>{const c=cleanSteps({i,list});if(c)S.steps[c.i]=c.list});S.focus=cleanFocus(v.focus);if([60,90,120,150,180].includes(v.goal))S.goal=v.goal}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({...S,v2:1}))}catch(e){}};
 const isDone=i=>S.at[i]!==undefined;
 const lg=i=>S.logs[i]||{i,note:'',links:[],files:[]};
@@ -392,9 +395,13 @@ function renderToday(P){
 <form class="addstep" data-addstep="${i}"><input type="text" maxlength="80" placeholder="단계 추가 (예: 참고 영상 하나 보기)" aria-label="단계 추가"><button class="btn">추가</button></form>
 <label class="finish"><input type="checkbox" data-i="${i}">과제 끝! 완료로 표시하기</label>
 <a class="golog" href="#calendar">공부 기록 남기러 가기 →</a></div>`}
-  box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div><p class="fm">오늘 집중 <strong>${S.focus[today]||0}분</strong></p></div>`;
+  box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
 }
+function goalHTML(){const fm=S.focus[today]||0,G=S.goal||120,n=Math.round(G/30),T25=n*25,k=Math.min(n,Math.floor(fm/25));
+  return `<div class="goal"><div class="gh"><span>오늘 목표</span><select id="goalSel" aria-label="하루 목표 시간">${[60,90,120,150,180].map(m=>`<option value="${m}" ${m===G?'selected':''}>${m%60?Math.floor(m/60)+'시간 '+m%60+'분':m/60+'시간'}</option>`).join('')}</select></div>
+<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${T25}" aria-valuenow="${fm}"><i style="width:${Math.min(100,fm/T25*100)}%"></i></div>
+<p class="fm">집중 세트 <strong>${k}/${n}</strong> · 집중 <strong>${fm}분</strong> / ${T25}분${fm>=T25?' · 오늘 목표 달성!':''}</p><p class="fm" style="font-size:13px">25분 집중 + 5분 휴식 × ${n}세트, 시작·마무리 포함 약 ${G/60}시간</p></div>`}
 const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
 function remain(){return TM?(TM.paused?TM.left:TM.end-Date.now()):25*60000}
 function updateTimer(){
@@ -426,7 +433,7 @@ const putDone=()=>write(()=>db.doc('meta/progress').set({at:S.at}),'진행 상�
 const putLog=i=>write(()=>db.doc('logs/t'+i).set({...lg(i),i}),'기록');
 const putSteps=i=>write(()=>db.doc('steps/t'+i).set({i,list:stepsOf(i)}),'단계');
 const putFocus=()=>write(()=>db.doc('meta/focus').set({days:S.focus}),'집중 시간');
-const putStart=()=>write(()=>db.doc('meta/settings').set({start:S.start}),'시작일');
+const putStart=()=>write(()=>db.doc('meta/settings').set({start:S.start,goal:S.goal}),'설정');
 
 $('#f-kind').innerHTML=KINDS.map(k=>`<option>${k}</option>`).join('');
 $('#form').addEventListener('submit',ev=>{ev.preventDefault();
@@ -495,6 +502,7 @@ route();
 $('#prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});
 $('#next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});
 $('#todayBtn').addEventListener('click',()=>{sel=today;view=null;$('#f-date').value=today;render()});
+document.addEventListener('change',ev=>{if(ev.target.id!=='goalSel')return;const v=Number(ev.target.value);if([60,90,120,150,180].includes(v)){S.goal=v;render();putStart()}});
 $('#start').addEventListener('change',ev=>{if(!iso.test(ev.target.value))return;S.start=ev.target.value;render();putStart()});
 
 render();
@@ -503,7 +511,7 @@ const timer=setTimeout(()=>{if(!db)status('이 브라우저에만 저장 중이�
 if(LOCAL){clearTimeout(timer);assets=localAssets;$('#bk').hidden=false;
   status('이 브라우저에만 저장돼요. 가끔 백업을 내보내 두세요.');
   (async()=>{for(const l of Object.values(S.logs))for(const f of l.files)if(!urls[f.id]){try{const b=await tx('readonly',st=>st.get(f.id));if(b)urls[f.id]=URL.createObjectURL(b)}catch(e){}}render()})();
-  $('#exp').addEventListener('click',()=>{const b=new Blob([JSON.stringify({app:'pmpoqa-roadmap',v:2,start:S.start,events:S.events,at:S.at,logs:S.logs,steps:S.steps,focus:S.focus},null,2)],{type:'application/json'});
+  $('#exp').addEventListener('click',()=>{const b=new Blob([JSON.stringify({app:'pmpoqa-roadmap',v:2,start:S.start,events:S.events,at:S.at,logs:S.logs,steps:S.steps,focus:S.focus,goal:S.goal},null,2)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pmpoqa-backup-'+today+'.json';document.body.append(a);a.click();a.remove()});
   $('#imp').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
     try{const v=JSON.parse(await f.text());if(!v||v.app!=='pmpoqa-roadmap')throw 0;
@@ -529,7 +537,7 @@ if(!LOCAL)(async()=>{
   db.collection('steps').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const c=cleanSteps(x.data());if(c)o[c.i]=c.list});S.steps=o;saveLocal();render()},()=>{});
   db.doc('meta/focus').onSnapshot(s=>{if(s.exists){const v=s.data();S.focus=cleanFocus(v&&v.days);saveLocal();render()}},()=>{});
   try{assets=await claude.use('assets')}catch(e){assets=null}render();
-  db.doc('meta/settings').onSnapshot(s=>{if(s.exists){const v=s.data();if(typeof v.start==='string'&&iso.test(v.start)){S.start=v.start;saveLocal();render()}}},()=>{});
+  db.doc('meta/settings').onSnapshot(s=>{if(s.exists){const v=s.data();if(typeof v.start==='string'&&iso.test(v.start))S.start=v.start;if([60,90,120,150,180].includes(v.goal))S.goal=v.goal;saveLocal();render()}},()=>{});
 })();
 }
 </script>
