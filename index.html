@@ -457,6 +457,15 @@ body.fm .fmnow{display:block;margin:0;text-align:center;font-size:clamp(16px,2.6
 @keyframes fmIn{from{opacity:0;transform:scale(.97)}}
 @media(prefers-reduced-motion:reduce){body.fm .tright{animation:none}}
 </style>
+<style>
+.daynav{display:flex;align-items:center;gap:4px;margin:0 0 6px}
+.dn-b{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--mute);font-size:20px;line-height:1;cursor:pointer}
+.dn-b:hover{background:var(--soft);color:var(--ink)}
+.dn-d{font-size:13px;font-weight:700;color:var(--p1);min-width:7.5em;text-align:center}.dn-d em{font-style:normal;color:var(--mute);margin-left:2px}
+.dn-t{border:0;background:none;color:var(--mute);font-size:12px;font-weight:700;cursor:pointer;padding:4px 6px;border-radius:6px}.dn-t:hover{color:var(--ink);background:var(--soft)}
+.frow .finish.locked{cursor:not-allowed;opacity:.55}.frow .finish.locked:hover{color:var(--mute)}
+.frow .finish small{font-weight:600;font-size:12px;margin-left:8px;color:var(--mute)}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -627,6 +636,9 @@ let ahead=false,TM=null,PR=null,actx=null,tKey='',fmMin=false;
 try{const t=JSON.parse(localStorage.getItem('pmpoqa-timer')||'null');if(t&&['five','focus','brk'].includes(t.kind)&&Number.isFinite(t.dur))TM=t}catch(e){}
 const saveTM=()=>{try{localStorage.setItem('pmpoqa-timer',JSON.stringify(TM))}catch(e){}};
 const KN={five:['5분만 하기',5,'var(--p3)'],focus:['집중',25,'var(--p1)'],brk:['휴식',5,'var(--p2)']};
+let vd=today;
+function viewTask(P){if(vd===today)return todayTask(P);const ts=P.byDate[vd]||[];if(!ts.length)return null;const u=ts.find(i=>!isDone(i));return{i:u??ts[0],ahead:false}}
+const dayNav=()=>{const lbl=vd===today?'오늘':(vd===fmt(add(parse(today),-1))?'어제':vd===fmt(add(parse(today),1))?'내일':'');return `<div class="daynav"><button type="button" class="dn-b" data-day="-1" aria-label="전날">‹</button><span class="dn-d">${fmtK(vd)}${lbl?` <em>${lbl}</em>`:''}</span><button type="button" class="dn-b" data-day="1" aria-label="다음날">›</button>${vd!==today?'<button type="button" class="dn-t" data-day="0">오늘로</button>':''}</div>`};
 function todayTask(P){const ts=(P.byDate[today]||[]).filter(i=>!isDone(i));if(ts.length)return{i:ts[0],ahead:false};
   if(ahead)for(let i=0;i<T.length;i++)if(!isDone(i))return{i,ahead:true};return null}
 const PRN=['없음','높음','중간','낮음'];
@@ -718,14 +730,14 @@ function renderToday(P){
   const box=$('#todaybox'),ae=document.activeElement;
   if(ae&&box.contains(ae)&&ae.tagName==='INPUT'&&ae.type==='text')return;
   if(drag)return;
-  const tt=todayTask(P),doneT=(P.byDate[today]||[]).filter(isDone);let L;
-  if(!tt&&P.blocked.has(today))L=`<p class="eyebrow">${fmtK(today)}</p><h2 class="big">오늘은 쉬는 날이에요</h2><p class="sub">푹 쉬고 내일 다시 시작해요.</p>`;
-  else if(!tt)L=`<p class="eyebrow">${fmtK(today)}</p><h2 class="big">${doneT.length?'오늘 과제를 끝냈어요':'오늘은 계획된 과제가 없어요'}</h2><p class="sub">${doneT.map(i=>esc(T[i])).join(', ')}</p><button class="btn" data-t="ahead">다음 과제 미리 하기</button>`;
+  const tt=viewTask(P),doneT=(P.byDate[vd]||[]).filter(isDone),isT=vd===today,past=vd<today;let L;
+  if(!tt&&P.blocked.has(vd))L=`${dayNav()}<h2 class="big">${isT?'오늘은':past?'이날은':'이날은'} 쉬는 날이에요</h2><p class="sub">${isT?'푹 쉬고 내일 다시 시작해요.':evsOn(vd).map(e=>esc(e.t||e.title||'')).filter(Boolean).join(', ')}</p>`;
+  else if(!tt)L=`${dayNav()}<h2 class="big">${isT?(doneT.length?'오늘 과제를 끝냈어요':'오늘은 계획된 과제가 없어요'):past?'이날 한 과제가 없어요':'이날은 계획된 과제가 없어요'}</h2><p class="sub">${doneT.map(i=>esc(T[i])).join(', ')}</p>${isT?'<button class="btn" data-t="ahead">다음 과제 미리 하기</button>':''}`;
   else{const i=tt.i,w=Math.floor(i/7),p=ph(w),st=stepsOf(i),ord=orderOf(st),nx=ord.find(j=>!st[j].d)??-1;
-    L=`<div style="--c:var(--${p.c})"><p class="eyebrow">${fmtK(today)} · ${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}</p><h2 class="big">${esc(T[i])}</h2>
+    L=`<div style="--c:var(--${p.c})">${dayNav()}<p class="eyebrow">${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}${isDone(i)?' · 완료함':''}</p><h2 class="big">${esc(T[i])}</h2>
 <p class="sub">${st.filter(x=>x.d).length}/${st.length} 단계${st.every(x=>!x.d)?' · 첫 단계만 하면 돼요':''}${st.some(x=>x.pr)?` · <button class="lnk" data-sortpr="${i}">우선순위순</button>`:''}</p>
 <div class="cattop">${newCatOpen?`<form class="newcatf"><input type="text" maxlength="12" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button class="btn pri">만들기</button></form>`:(S.cats.length<10?'<button class="newcat" type="button" data-newcat>+ 카테고리</button>':'')}</div>${stepGroups(i,st,nx)}
-<div class="frow${nx<0?' ready':''}"><label class="finish"><input type="checkbox" data-i="${i}">과제 완료</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
+<div class="frow${nx<0&&!isDone(i)?' ready':''}"><label class="finish${nx>=0&&!isDone(i)?' locked':''}"><input type="checkbox" data-i="${i}"${isDone(i)?' checked':''}${nx>=0&&!isDone(i)?' disabled':''}>과제 완료${nx>=0&&!isDone(i)?`<small>단계 ${st.length-st.filter(x=>x.d).length}개 남음</small>`:''}</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
   const fmNow=tt?(()=>{const st=stepsOf(tt.i),j=orderOf(st).find(j=>!st[j].d);return j==null?T[tt.i]:st[j].t})():'';
   box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><button class="fmx" type="button" data-fmmin aria-label="작게 보기">작게 보기 ✕</button><p class="fmnow">${fmNow?`<small>지금 할 일</small>${esc(fmNow)}`:''}</p><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
@@ -818,7 +830,7 @@ document.addEventListener('click',ev=>{
   if(day){sel=day.dataset.d;$('#f-date').value=sel;render()}
 });
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.matches('input[data-i]'))return;const i=Number(t.dataset.i);if(!Number.isInteger(i))return;
-  if(t.checked)S.at[i]=today;else delete S.at[i];render();putDone()});
+  if(t.checked){const st=stepsOf(i);if(st.some(x=>!x.d)){t.checked=false;ev.stopImmediatePropagation();toast('단계를 모두 끝내야 과제를 완료할 수 있어요');return}S.at[i]=vd<today?vd:today}else delete S.at[i];render();putDone()});
 const tmr={};
 document.addEventListener('input',ev=>{const t=ev.target;if(!t.matches('textarea[data-note]'))return;const i=Number(t.dataset.note);
   S.logs[i]={...lg(i),i,note:t.value.slice(0,4000)};saveLocal();clearTimeout(tmr[i]);tmr[i]=setTimeout(()=>{delete tmr[i];putLog(i);render()},900)});
@@ -839,6 +851,8 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(!t.matches('i
     try{const r=await assets.upload(f);const l=lg(i);S.logs[i]={...l,i,files:[...l.files,{id:String(r.id),name:f.name.slice(0,80),type:String(r.contentType||f.type||'')}]};saveLocal();putLog(i)}
     catch(e){if(st())st().textContent='올리지 못했어요: '+((e&&e.message)||'다시 시도해 주세요');return}}
   render();});
+document.addEventListener('click',ev=>{const d=ev.target.closest('[data-day]');if(!d)return;const n=Number(d.dataset.day);vd=n===0?today:fmt(add(parse(vd),n));closeMenu();addingCat=null;render()});
+document.addEventListener('keydown',ev=>{if(document.body.classList.contains('fm')||!document.querySelector('#todaybox')||location.hash.match(/calendar|roadmap/))return;const t=ev.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;if(ev.altKey&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){ev.preventDefault();vd=fmt(add(parse(vd),ev.key==='ArrowLeft'?-1:1));render()}});
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-t]');
   if(b){const t=b.dataset.t;
