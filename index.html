@@ -161,7 +161,36 @@ body.dragging .cg .steps{outline:2px dashed color-mix(in srgb,var(--k) 45%,trans
 .cats{display:flex;flex-wrap:wrap;gap:8px}.catc{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:2px 2px 2px 6px}
 .catc input[type=color]{width:28px;height:28px;border:0;padding:0;background:none;cursor:pointer}.catc input[type=text]{width:84px;height:40px;border:0;background:none;font-size:15px;font-weight:700}
 .catc .x{min-width:40px;min-height:40px}
-form.addstep{display:flex;gap:8px;margin-bottom:18px}form.addstep input{flex:1;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+form.addstep{display:flex;gap:8px;margin-bottom:18px}
+.cg,.cg.empty{display:block;margin:0 0 18px}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 6px;border-radius:14px;background:var(--soft)}
+.chipn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 8px;border:0;background:none;font-weight:800;font-size:16px;color:var(--k);cursor:pointer}
+.chipn i{width:10px;height:10px;border-radius:50%;background:var(--k)}.chipn small{font-weight:600;color:var(--mute);font-size:13px}
+.chip .add{width:36px;height:36px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 12%,transparent)}
+.chip .add:hover{background:var(--k);color:#fff}
+.cg .steps{margin:6px 0 0;gap:0;min-height:4px}
+.cg .steps li{border:0;border-radius:12px;padding:0 4px;min-height:52px;background:transparent;gap:4px}
+.cg .steps li:hover{background:var(--soft)}
+.cg .steps li.next{border:0;background:color-mix(in srgb,var(--k) 9%,var(--bg))}
+.cg .steps li.d .tt{text-decoration:line-through;color:var(--mute)}
+.cg .grip{opacity:0;width:28px}.cg .steps li:hover .grip,.cg .grip:focus-visible,.cg .steps li.dragging .grip{opacity:1}
+@media(hover:none){.cg .grip{opacity:.45}}
+.cg .steps label.ck,.ck{position:relative;display:grid;place-items:center;width:44px;height:44px;min-height:44px;flex:none;gap:0;cursor:pointer}
+.cg .ck input,.ck input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ck .bl{width:28px;height:28px;border-radius:42%;background:color-mix(in srgb,var(--ink) 12%,var(--bg));display:grid;place-items:center;transition:background-color .2s,transform .2s}
+.ck input:checked+.bl{background:var(--k)}
+.ck input:checked+.bl::after{content:"";width:11px;height:6px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+.ck input:focus-visible+.bl{outline:2px solid var(--p1);outline-offset:3px}.ck:active .bl{transform:scale(.9)}
+.cg .tt{flex:1;font-size:17px;line-height:1.4;padding:8px 0}
+.pb{font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;white-space:nowrap;border:0}
+.pb.p1{background:#e03131;color:#fff}.pb.p2{background:#f59f00;color:#1a1200}.pb.p3{background:var(--soft);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}.pb.p0{background:var(--soft);color:var(--ink)}
+.more{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:var(--mute);font-size:20px;letter-spacing:1px;border-radius:10px}.more:hover{background:var(--soft);color:var(--ink)}
+.cg .steps li:not(:hover):not(.next) .more{opacity:.5}
+form.inl{margin:6px 0 0 34px}
+.menu{position:absolute;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px color-mix(in srgb,var(--ink) 18%,transparent);padding:10px;display:grid;gap:8px;min-width:220px;animation:viewIn .18s ease}
+.menu p{margin:0;font-size:12px;font-weight:700;color:var(--mute)}.menu .prs{display:flex;gap:6px}
+.menu .prs button{min-height:40px;flex:1;cursor:pointer}.menu .prs [aria-checked=true]{outline:2px solid var(--ink);outline-offset:1px}
+.menu .del{min-height:44px;border:0;border-radius:10px;background:none;color:#e03131;font-weight:700;text-align:left;padding:0 10px}.menu .del:hover{background:color-mix(in srgb,#e03131 10%,var(--bg))}form.addstep input{flex:1;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .finish{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--soft);font-weight:700;font-size:17px;cursor:pointer}
 .golog{color:var(--p1);font-weight:700;white-space:nowrap}
 .frow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.frow .finish{flex:1 1 220px}
@@ -470,12 +499,13 @@ function todayTask(P){const ts=(P.byDate[today]||[]).filter(i=>!isDone(i));if(ts
 const PRN=['없음','높음','중간','낮음'];
 const GRIP='<svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" fill="currentColor"><circle cx="4" cy="4" r="1.8"/><circle cx="10" cy="4" r="1.8"/><circle cx="4" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="4" cy="16" r="1.8"/><circle cx="10" cy="16" r="1.8"/></svg>';
 const FLAG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
-let drag=null,lastCat='study';const closedCats=new Set();
+let drag=null,lastCat='study',addingCat=null,menuEl=null;const closedCats=new Set();
 const catOf=x=>S.cats.some(c=>c.id===x.cat)?x.cat:S.cats[0].id;
 const orderOf=st=>S.cats.flatMap(c=>st.map((x,j)=>[x,j]).filter(([x])=>catOf(x)===c.id).map(([,j])=>j));
-function stepGroups(i,st,nx){return S.cats.map(c=>{const js=st.map((x,j)=>j).filter(j=>catOf(st[j])===c.id),dn=js.filter(j=>st[j].d).length;
-  return `<section class="cg${js.length?'':' empty'}${closedCats.has(c.id)?' closed':''}" style="--k:${c.c}"><button class="cgh" type="button" data-cat-toggle="${esc(c.id)}" aria-expanded="${!closedCats.has(c.id)}"><i></i>${esc(c.n)} <small>${dn}/${js.length}</small><span class="chev" aria-hidden="true">▾</span></button>
-<ol class="steps" data-cat="${esc(c.id)}">${js.map(j=>{const x=st[j];return `<li class="${x.d?'d':''}${j===nx?' next':''}" data-j="${j}"><button class="grip" type="button" data-grip="${i}:${j}" aria-label="순서 옮기기 (위·아래 화살표)">${GRIP}</button><label><input type="checkbox" data-step="${i}:${j}" ${x.d?'checked':''}><span>${x.tg?`<em class="tg">${esc(x.tg)}</em>`:''}${esc(x.t)}</span></label><button class="prb p${x.pr||0}" type="button" data-pr="${i}:${j}" aria-label="우선순위: ${PRN[x.pr||0]} (눌러서 바꾸기)">${x.pr?`<span>${PRN[x.pr]}</span>`:FLAG}</button><button class="x" data-rmstep="${i}:${j}" aria-label="단계 삭제">✕</button></li>`}).join('')}</ol></section>`}).join('')}
+function stepGroups(i,st,nx){return S.cats.map(c=>{const js=orderOf(st).filter(j=>catOf(st[j])===c.id);
+  return `<section class="cg${closedCats.has(c.id)?' closed':''}" style="--k:${c.c}"><div class="chip"><button class="chipn" type="button" data-cat-toggle="${esc(c.id)}" aria-expanded="${!closedCats.has(c.id)}"><i></i>${esc(c.n)}${js.length?`<small>${js.filter(j=>st[j].d).length}/${js.length}</small>`:''}</button><button class="add" type="button" data-addto="${esc(c.id)}" aria-label="${esc(c.n)}에 할 일 추가">+</button></div>
+<ol class="steps" data-cat="${esc(c.id)}">${js.map(j=>{const x=st[j];return `<li class="${x.d?'d':''}${j===nx?' next':''}" data-j="${j}"><button class="grip" type="button" data-grip="${i}:${j}" aria-label="순서 옮기기 (위·아래 화살표)">${GRIP}</button><label class="ck"><input type="checkbox" data-step="${i}:${j}" ${x.d?'checked':''} aria-label="${esc(x.t)}"><span class="bl"></span></label><span class="tt">${x.tg?`<em class="tg">${esc(x.tg)}</em>`:''}${esc(x.t)}</span>${x.pr?`<span class="pb p${x.pr}">${PRN[x.pr]}</span>`:''}<button class="more" type="button" data-menu="${i}:${j}" aria-label="${esc(x.t)} 메뉴">⋯</button></li>`}).join('')}</ol>
+${addingCat===c.id?`<form class="addstep inl" data-addstep="${i}" data-cat="${esc(c.id)}"><input type="text" maxlength="80" placeholder="${esc(c.n)} 할 일 입력" aria-label="${esc(c.n)} 할 일 입력"><button class="btn pri">추가</button></form>`:''}</section>`}).join('')}
 function renderCats(){const box=$('#cats'),ae=document.activeElement;if(!box||(ae&&box.contains(ae)&&ae.matches('input[type=text],input[type=color]')))return;
   box.innerHTML=S.cats.map((c,k)=>`<div class="catc"><input type="color" value="${c.c}" data-catc="${k}" aria-label="${esc(c.n)} 색"><input type="text" value="${esc(c.n)}" maxlength="12" data-catn="${k}" aria-label="카테고리 이름"><button class="x" type="button" data-catdel="${k}" aria-label="${esc(c.n)} 삭제" ${S.cats.length<2?'disabled':''}>✕</button></div>`).join('')+'<button class="btn" type="button" data-catadd>+ 추가</button>'}
 function moveStep(i,from,to){const L=[...stepsOf(i)];if(to<0||to>=L.length||from===to)return false;const[x]=L.splice(from,1);L.splice(to,0,x);S.steps[i]=L;return true}
@@ -511,6 +541,21 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.matches('[data-catn]')){const k=Number(t.dataset.catn),v=t.value.trim().slice(0,12);if(!v||!S.cats[k])return;S.cats=S.cats.map((c,q)=>q===k?{...c,n:v}:c);t.blur();saveLocal();render();putStart()}
   if(t.matches('[data-catc]')&&/^#[0-9a-fA-F]{6}$/.test(t.value)){const k=Number(t.dataset.catc);S.cats=S.cats.map((c,q)=>q===k?{...c,c:t.value}:c);t.blur();saveLocal();render();putStart()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('[data-catn]'))ev.target.blur()});
+function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
+document.addEventListener('click',ev=>{
+  const ad=ev.target.closest('[data-addto]');if(ad){closeMenu();addingCat=addingCat===ad.dataset.addto?null:ad.dataset.addto;closedCats.delete(ad.dataset.addto);render();const n=document.querySelector('form.inl input');if(n)n.focus();return}
+  const mb=ev.target.closest('[data-menu]');
+  if(mb){const k=mb.dataset.menu;if(menuEl&&menuEl.dataset.k===k){closeMenu();return}closeMenu();const[i,j]=k.split(':').map(Number),x=stepsOf(i)[j];if(!x)return;
+    menuEl=document.createElement('div');menuEl.className='menu';menuEl.dataset.k=k;menuEl.setAttribute('role','menu');
+    menuEl.innerHTML=`<p>우선순위</p><div class="prs">${[1,2,3,0].map(n=>`<button type="button" role="menuitemradio" aria-checked="${(x.pr||0)===n}" data-mpr="${n}" class="pb p${n}">${n?PRN[n]:'없음'}</button>`).join('')}</div><button type="button" role="menuitem" data-mdel class="del">삭제</button>`;
+    document.body.append(menuEl);const r=mb.getBoundingClientRect(),w=menuEl.offsetWidth;menuEl.style.top=(scrollY+r.bottom+6)+'px';menuEl.style.left=Math.max(8,scrollX+r.right-w)+'px';
+    const f=menuEl.querySelector('[aria-checked=true]');if(f)f.focus();return}
+  if(menuEl&&menuEl.contains(ev.target)){const[i,j]=menuEl.dataset.k.split(':').map(Number);
+    const pr=ev.target.closest('[data-mpr]');if(pr){const n=Number(pr.dataset.mpr);S.steps[i]=stepsOf(i).map((x,q)=>{if(q!==j)return x;const y={...x};if(n)y.pr=n;else delete y.pr;return y});closeMenu();render();putSteps(i);return}
+    if(ev.target.closest('[data-mdel]')){S.steps[i]=stepsOf(i).filter((_,q)=>q!==j);closeMenu();render();putSteps(i);toast('삭제했어요');return}return}
+  if(menuEl)closeMenu();
+});
+document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(menuEl){closeMenu();return}if(addingCat&&ev.target.closest&&ev.target.closest('form.inl')){addingCat=null;ev.target.blur();render()}});
 document.addEventListener('click',ev=>{const p=ev.target.closest('[data-pr]');
   if(p){const[i,j]=p.dataset.pr.split(':').map(Number);S.steps[i]=stepsOf(i).map((x,k)=>{if(k!==j)return x;const n=((x.pr||0)+1)%4,y={...x};if(n)y.pr=n;else delete y.pr;return y});render();putSteps(i);return}
   const so=ev.target.closest('[data-sortpr]');
@@ -527,7 +572,6 @@ function renderToday(P){
     L=`<div style="--c:var(--${p.c})"><p class="eyebrow">${fmtK(today)} · ${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}</p><h2 class="big">${esc(T[i])}</h2>
 <p class="sub">${st.filter(x=>x.d).length}/${st.length} 단계${st.every(x=>!x.d)?' · 첫 단계만 하면 돼요':''}${st.some(x=>x.pr)?` · <button class="lnk" data-sortpr="${i}">우선순위순</button>`:''}</p>
 ${stepGroups(i,st,nx)}
-<form class="addstep" data-addstep="${i}"><select class="catsel" aria-label="카테고리">${S.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===lastCat?'selected':''}>${esc(c.n)}</option>`).join('')}</select><input type="text" maxlength="80" placeholder="단계 추가" aria-label="단계 추가"><button class="btn">추가</button></form>
 <div class="frow"><label class="finish"><input type="checkbox" data-i="${i}">과제 완료</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
   box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
@@ -630,7 +674,8 @@ document.addEventListener('click',ev=>{
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.matches('input[data-step]'))return;const[i,j]=t.dataset.step.split(':').map(Number);
   S.steps[i]=stepsOf(i).map((x,k)=>k===j?{...x,d:t.checked}:x);render();putSteps(i)});
 document.addEventListener('submit',ev=>{const f=ev.target.closest('form.addstep');if(!f)return;ev.preventDefault();const inp=f.querySelector('input'),v=inp.value.trim();if(!v)return;
-  const i=Number(f.dataset.addstep),cs=f.querySelector('.catsel');lastCat=cs?cs.value:catOf({});S.steps[i]=[...stepsOf(i),{t:v.slice(0,80),d:false,cat:lastCat}].slice(0,20);inp.value='';inp.blur();render();putSteps(i)});
+  const i=Number(f.dataset.addstep);lastCat=f.dataset.cat||catOf({});S.steps[i]=[...stepsOf(i),{t:v.slice(0,80),d:false,cat:lastCat}].slice(0,30);inp.value='';inp.blur();render();putSteps(i);
+  const n=document.querySelector('form.inl input');if(n)n.focus()});
 const route=()=>{const h=location.hash,r=h==='#roadmap'?'roadmap':h==='#calendar'?'calendar':'today';
   $('#v-roadmap').hidden=r!=='roadmap';$('#v-calendar').hidden=r!=='calendar';$('#v-today').hidden=r!=='today';
   document.querySelectorAll('.nav a').forEach(a=>{if(a.dataset.v===r)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})};
