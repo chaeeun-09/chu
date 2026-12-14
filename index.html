@@ -466,6 +466,13 @@ body.fm .fmnow{display:block;margin:0;text-align:center;font-size:clamp(16px,2.6
 .frow .finish.locked{cursor:not-allowed;opacity:.55}.frow .finish.locked:hover{color:var(--mute)}
 .frow .finish small{font-weight:600;font-size:12px;margin-left:8px;color:var(--mute)}
 </style>
+<style>
+.tlog{margin-top:14px;display:grid;gap:6px}
+.tlog label{font-size:13px;font-weight:700;color:var(--ink)}.tlog small{font-weight:600;font-size:12px;color:var(--mute);margin-left:8px}
+.tlog textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:10px 12px;font:inherit;font-size:14px;line-height:1.5}
+.tlog textarea:focus{outline:none;border-color:var(--p1)}
+.tlog.need textarea{border-color:color-mix(in srgb,var(--p1) 60%,var(--line))}.tlog.need small{color:var(--p1)}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -637,6 +644,10 @@ try{const t=JSON.parse(localStorage.getItem('pmpoqa-timer')||'null');if(t&&['fiv
 const saveTM=()=>{try{localStorage.setItem('pmpoqa-timer',JSON.stringify(TM))}catch(e){}};
 const KN={five:['5분만 하기',5,'var(--p3)'],focus:['집중',25,'var(--p1)'],brk:['휴식',5,'var(--p2)']};
 let vd=today;
+function syncFinish(){const c=document.querySelector('#todaybox .frow input[data-i]');if(!c)return;const i=Number(c.dataset.i),st=stepsOf(i),left=st.filter(x=>!x.d).length,log=hasLog(i),dn=isDone(i),lock=!dn&&(left>0||!log);
+  c.disabled=lock;const f=c.closest('.finish');f.classList.toggle('locked',lock);c.closest('.frow').classList.toggle('ready',!dn&&!lock);
+  f.querySelector('small').textContent=dn||!lock?'':[left?`단계 ${left}개 남음`:'',log?'':'공부 기록 필요'].filter(Boolean).join(' · ');
+  const h=document.querySelector('#todaybox .tlog small');if(h)h.textContent=log?'저장됨':'적어야 과제를 완료할 수 있어요';const tl=document.querySelector('#todaybox .tlog');if(tl)tl.classList.toggle('need',!log&&!left&&!dn)}
 function viewTask(P){if(vd===today)return todayTask(P);const ts=P.byDate[vd]||[];if(!ts.length)return null;const u=ts.find(i=>!isDone(i));return{i:u??ts[0],ahead:false}}
 const dayNav=()=>{const lbl=vd===today?'오늘':(vd===fmt(add(parse(today),-1))?'어제':vd===fmt(add(parse(today),1))?'내일':'');return `<div class="daynav"><button type="button" class="dn-b" data-day="-1" aria-label="전날">‹</button><span class="dn-d">${fmtK(vd)}${lbl?` <em>${lbl}</em>`:''}</span><button type="button" class="dn-b" data-day="1" aria-label="다음날">›</button>${vd!==today?'<button type="button" class="dn-t" data-day="0">오늘로</button>':''}</div>`};
 function todayTask(P){const ts=(P.byDate[today]||[]).filter(i=>!isDone(i));if(ts.length)return{i:ts[0],ahead:false};
@@ -728,7 +739,7 @@ document.addEventListener('click',ev=>{const p=ev.target.closest('[data-pr]');
     S.steps[i]=stepsOf(i).map((x,k)=>({x,k})).sort((a,b)=>rk(a.x)-rk(b.x)||a.k-b.k).map(o=>o.x);render();putSteps(i);toast('우선순위순으로 정렬했어요')}});
 function renderToday(P){
   const box=$('#todaybox'),ae=document.activeElement;
-  if(ae&&box.contains(ae)&&ae.tagName==='INPUT'&&ae.type==='text')return;
+  if(ae&&box.contains(ae)&&((ae.tagName==='INPUT'&&ae.type==='text')||ae.tagName==='TEXTAREA')){syncFinish();return}
   if(drag)return;
   const tt=viewTask(P),doneT=(P.byDate[vd]||[]).filter(isDone),isT=vd===today,past=vd<today;let L;
   if(!tt&&P.blocked.has(vd))L=`${dayNav()}<h2 class="big">${isT?'오늘은':past?'이날은':'이날은'} 쉬는 날이에요</h2><p class="sub">${isT?'푹 쉬고 내일 다시 시작해요.':evsOn(vd).map(e=>esc(e.t||e.title||'')).filter(Boolean).join(', ')}</p>`;
@@ -737,7 +748,8 @@ function renderToday(P){
     L=`<div style="--c:var(--${p.c})">${dayNav()}<p class="eyebrow">${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}${isDone(i)?' · 완료함':''}</p><h2 class="big">${esc(T[i])}</h2>
 <p class="sub">${st.filter(x=>x.d).length}/${st.length} 단계${st.every(x=>!x.d)?' · 첫 단계만 하면 돼요':''}${st.some(x=>x.pr)?` · <button class="lnk" data-sortpr="${i}">우선순위순</button>`:''}</p>
 <div class="cattop">${newCatOpen?`<form class="newcatf"><input type="text" maxlength="12" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button class="btn pri">만들기</button></form>`:(S.cats.length<10?'<button class="newcat" type="button" data-newcat>+ 카테고리</button>':'')}</div>${stepGroups(i,st,nx)}
-<div class="frow${nx<0&&!isDone(i)?' ready':''}"><label class="finish${nx>=0&&!isDone(i)?' locked':''}"><input type="checkbox" data-i="${i}"${isDone(i)?' checked':''}${nx>=0&&!isDone(i)?' disabled':''}>과제 완료${nx>=0&&!isDone(i)?`<small>단계 ${st.length-st.filter(x=>x.d).length}개 남음</small>`:''}</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
+<div class="tlog"><label for="tn${i}">공부 기록<small>${hasLog(i)?'저장됨':'적어야 과제를 완료할 수 있어요'}</small></label><textarea id="tn${i}" data-note="${i}" maxlength="4000" rows="2" placeholder="오늘 한 것, 배운 점, 막힌 점 한 줄이라도">${esc(lg(i).note)}</textarea></div>
+<div class="frow"><label class="finish"><input type="checkbox" data-i="${i}"${isDone(i)?' checked':''}>과제 완료<small></small></label><a class="golog" href="#calendar">사진·링크 첨부 →</a></div></div>`}
   const fmNow=tt?(()=>{const st=stepsOf(tt.i),j=orderOf(st).find(j=>!st[j].d);return j==null?T[tt.i]:st[j].t})():'';
   box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><button class="fmx" type="button" data-fmmin aria-label="작게 보기">작게 보기 ✕</button><p class="fmnow">${fmNow?`<small>지금 할 일</small>${esc(fmNow)}`:''}</p><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
@@ -799,7 +811,7 @@ function startT(kind){try{actx=actx||new(window.AudioContext||window.webkitAudio
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-fmmin]')){fmMin=true;updateTimer()}else if(ev.target.closest('.timer')&&(TM||PR)&&fmMin){fmMin=false;updateTimer()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.body.classList.contains('fm')){fmMin=true;updateTimer()}});
 setInterval(()=>{if(TM&&!TM.paused)updateTimer()},250);
-function render(){applyTheme();const P=plan();renderTop(P);renderToday(P);renderRoad(P);renderCal(P);renderPanel(P);renderLog(P)}
+function render(){applyTheme();const P=plan();renderTop(P);renderToday(P);syncFinish();renderRoad(P);renderCal(P);renderPanel(P);renderLog(P)}
 
 async function write(fn,label){saveLocal();if(!db)return;try{await fn()}catch(e){status(label+' 저장에 실패했어요. 이 브라우저에는 남아 있어요.')}}
 const putEvent=e=>{if(!ready)pending.add(e.id);return write(()=>db.doc('events/'+e.id).set(e),'일정')};
@@ -830,9 +842,9 @@ document.addEventListener('click',ev=>{
   if(day){sel=day.dataset.d;$('#f-date').value=sel;render()}
 });
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.matches('input[data-i]'))return;const i=Number(t.dataset.i);if(!Number.isInteger(i))return;
-  if(t.checked){const st=stepsOf(i);if(st.some(x=>!x.d)){t.checked=false;ev.stopImmediatePropagation();toast('단계를 모두 끝내야 과제를 완료할 수 있어요');return}S.at[i]=vd<today?vd:today}else delete S.at[i];render();putDone()});
+  if(t.checked){const st=stepsOf(i);if(st.some(x=>!x.d)||!hasLog(i)){t.checked=false;ev.stopImmediatePropagation();toast(st.some(x=>!x.d)?'단계를 모두 끝내야 과제를 완료할 수 있어요':'공부 기록을 남겨야 과제를 완료할 수 있어요');return}S.at[i]=vd<today?vd:today}else delete S.at[i];render();putDone()});
 const tmr={};
-document.addEventListener('input',ev=>{const t=ev.target;if(!t.matches('textarea[data-note]'))return;const i=Number(t.dataset.note);
+document.addEventListener('input',ev=>{const t=ev.target;if(!t.matches('textarea[data-note]'))return;const i=Number(t.dataset.note);setTimeout(syncFinish,0);
   S.logs[i]={...lg(i),i,note:t.value.slice(0,4000)};saveLocal();clearTimeout(tmr[i]);tmr[i]=setTimeout(()=>{delete tmr[i];putLog(i);render()},900)});
 document.addEventListener('focusout',ev=>{const t=ev.target;if(!t.matches||!t.matches('textarea[data-note]'))return;const i=Number(t.dataset.note);
   if(tmr[i]){clearTimeout(tmr[i]);delete tmr[i];putLog(i)}setTimeout(render,0)});
