@@ -387,11 +387,21 @@ form.inl input{height:38px;font-size:15px;background:var(--card)}form.inl .btn{m
 .catc .x{border:0;background:none;color:var(--mute);min-width:34px;min-height:34px;border-radius:8px}.catc .x:hover{background:var(--line);color:var(--ink)}
 .setp input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);padding:0 8px;font-size:14px;color-scheme:inherit}
 .chip .add{width:26px;height:26px}
-.frow .finish{background:transparent;box-shadow:inset 0 0 0 1px var(--line);transition:background-color .25s,box-shadow .25s,color .25s}
-.frow .finish:hover{background:var(--soft)}
-.frow.ready .finish{box-shadow:inset 0 0 0 1.5px var(--p1);color:var(--p1)}
-.frow .finish:has(input:checked){background:var(--p1);box-shadow:none;color:light-dark(#fff,#160b10)}
-.frow .finish:has(input:checked) input{box-shadow:inset 0 0 0 1.5px currentColor}
+.cmore{width:26px;height:26px;border:0;border-radius:7px;background:none;color:var(--mute);font-size:14px;opacity:0;transition:opacity .15s}
+.chip:hover .cmore,.cmore:focus-visible,.cmore[aria-expanded=true]{opacity:1}.cmore:hover{background:var(--card);color:var(--ink)}
+@media(hover:none){.cmore{opacity:.6}}
+.newcat{border:1px dashed var(--line);background:none;color:var(--mute);border-radius:10px;min-height:32px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer}
+.newcat:hover{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+form.newcatf{display:flex;gap:8px;max-width:360px}form.newcatf input{flex:1;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:14px;color:var(--ink)}form.newcatf .btn{min-height:36px}
+.cmenu{width:236px}.cmname{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 10px;font-size:14px;color:var(--ink)}
+.cmcol{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cmcol button{aspect-ratio:1;border:0;border-radius:7px;background:var(--sw);cursor:pointer}.cmcol [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.cmenu .del.sure{color:#fff;background:#e03131;line-height:1.35;padding:6px 10px;white-space:normal}
+.frow{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.frow .finish{background:none!important;box-shadow:none!important;padding:6px 4px;border-radius:0;color:var(--mute);font-weight:700}
+.frow .finish:hover{color:var(--ink)}
+.frow.ready .finish{color:var(--p1)}
+.frow .finish:has(input:checked){color:var(--p1)}.frow .finish:has(input:checked) input{background:var(--p1);box-shadow:none}
 .trk2{position:relative;height:84px;margin:4px 12px 0}
 .lane{position:absolute;left:0;right:0;bottom:12px;height:4px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px)}
 .lanefill{position:absolute;left:0;bottom:12px;height:4px;border-radius:4px;background:var(--p1);transition:width .5s linear}
@@ -604,13 +614,14 @@ function todayTask(P){const ts=(P.byDate[today]||[]).filter(i=>!isDone(i));if(ts
 const PRN=['없음','높음','중간','낮음'];
 const GRIP='<svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" fill="currentColor"><circle cx="4" cy="4" r="1.8"/><circle cx="10" cy="4" r="1.8"/><circle cx="4" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="4" cy="16" r="1.8"/><circle cx="10" cy="16" r="1.8"/></svg>';
 const FLAG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
-let drag=null,lastCat='study',addingCat=null,menuEl=null;const closedCats=new Set();
+let drag=null,lastCat='study',addingCat=null,menuEl=null,newCatOpen=false;
+const CPAL=['#d6336c','#7048e8','#0b7285','#e8590c','#2b8a3e','#1971c2','#c2255c','#e67700','#5f3dc4','#868e96'];const closedCats=new Set();
 const catOf=x=>S.cats.some(c=>c.id===x.cat)?x.cat:S.cats[0].id;
 const orderOf=st=>S.cats.flatMap(c=>st.map((x,j)=>[x,j]).filter(([x])=>catOf(x)===c.id).map(([,j])=>j));
 function stepGroups(i,st,nx){return S.cats.map(c=>{const js=orderOf(st).filter(j=>catOf(st[j])===c.id);
-  return `<section class="cg${closedCats.has(c.id)?' closed':''}" style="--k:${c.c}"><div class="chip"><button class="chipn" type="button" data-cat-toggle="${esc(c.id)}" aria-expanded="${!closedCats.has(c.id)}"><i></i>${esc(c.n)}${js.length?`<small>${js.filter(j=>st[j].d).length}/${js.length}</small>`:''}</button><button class="add" type="button" data-addto="${esc(c.id)}" aria-label="${esc(c.n)}에 할 일 추가">+</button></div>
+  return `<section class="cg${closedCats.has(c.id)?' closed':''}" style="--k:${c.c}"><div class="chip"><button class="chipn" type="button" data-cat-toggle="${esc(c.id)}" aria-expanded="${!closedCats.has(c.id)}"><i></i>${esc(c.n)}${js.length?`<small>${js.filter(j=>st[j].d).length}/${js.length}</small>`:''}</button><button class="add" type="button" data-addto="${esc(c.id)}" aria-label="${esc(c.n)}에 할 일 추가">+</button><button class="cmore" type="button" data-catmenu="${esc(c.id)}" aria-label="${esc(c.n)} 카테고리 편집">⋯</button></div>
 <ol class="steps" data-cat="${esc(c.id)}">${js.map(j=>{const x=st[j];return `<li class="${x.d?'d':''}${j===nx?' next':''}" data-j="${j}"><button class="grip" type="button" data-grip="${i}:${j}" aria-label="순서 옮기기 (위·아래 화살표)">${GRIP}</button><label class="ck"><input type="checkbox" data-step="${i}:${j}" ${x.d?'checked':''} aria-label="${esc(x.t)}"><span class="bl"></span></label><span class="tt">${x.tg?`<em class="tg">${esc(x.tg)}</em>`:''}${esc(x.t)}</span>${x.pr?`<span class="pb p${x.pr}">${PRN[x.pr]}</span>`:''}<button class="more" type="button" data-menu="${i}:${j}" aria-label="${esc(x.t)} 메뉴">⋯</button></li>`}).join('')}</ol>
-${addingCat===c.id?`<form class="addstep inl" data-addstep="${i}" data-cat="${esc(c.id)}"><input type="text" maxlength="80" placeholder="${esc(c.n)} 할 일 입력" aria-label="${esc(c.n)} 할 일 입력"><button class="btn pri">추가</button></form>`:''}</section>`}).join('')}
+${addingCat===c.id?`<form class="addstep inl" data-addstep="${i}" data-cat="${esc(c.id)}"><input type="text" maxlength="80" placeholder="${esc(c.n)} 할 일 입력" aria-label="${esc(c.n)} 할 일 입력"><button class="btn pri">추가</button></form>`:''}</section>`}).join('')+(newCatOpen?`<form class="newcatf"><input type="text" maxlength="12" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button class="btn pri">만들기</button></form>`:(S.cats.length<10?'<button class="newcat" type="button" data-newcat>+ 카테고리</button>':''))}
 function renderCats(){const box=$('#cats'),ae=document.activeElement;if(!box||(ae&&box.contains(ae)&&ae.matches('input[type=text],input[type=color]')))return;
   box.innerHTML=S.cats.map((c,k)=>`<div class="catc"><input type="color" value="${c.c}" data-catc="${k}" aria-label="${esc(c.n)} 색"><input type="text" value="${esc(c.n)}" maxlength="12" data-catn="${k}" aria-label="카테고리 이름"><button class="x" type="button" data-catdel="${k}" aria-label="${esc(c.n)} 삭제" ${S.cats.length<2?'disabled':''}>✕</button></div>`).join('')+'<button class="btn" type="button" data-catadd>+ 추가</button>'}
 function moveStep(i,from,to){const L=[...stepsOf(i)];if(to<0||to>=L.length||from===to)return false;const[x]=L.splice(from,1);L.splice(to,0,x);S.steps[i]=L;return true}
@@ -646,7 +657,14 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.matches('[data-catn]')){const k=Number(t.dataset.catn),v=t.value.trim().slice(0,12);if(!v||!S.cats[k])return;S.cats=S.cats.map((c,q)=>q===k?{...c,n:v}:c);t.blur();saveLocal();render();putStart()}
   if(t.matches('[data-catc]')&&/^#[0-9a-fA-F]{6}$/.test(t.value)){const k=Number(t.dataset.catc);S.cats=S.cats.map((c,q)=>q===k?{...c,c:t.value}:c);t.blur();saveLocal();render();putStart()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('[data-catn]'))ev.target.blur()});
-function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
+function closeMenu(){if(menuEl){const n=menuEl.querySelector('.cmname');if(n)renameCat(menuEl.dataset.cat,n.value);menuEl.remove();menuEl=null}}
+function renameCat(id,v){v=String(v||'').trim().slice(0,12);const c=S.cats.find(x=>x.id===id);if(!c||!v||c.n===v)return;S.cats=S.cats.map(x=>x.id===id?{...x,n:v}:x);saveLocal();render();putStart()}
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('.cmname')){ev.preventDefault();closeMenu()}});
+document.addEventListener('click',ev=>{if(!ev.target.closest('[data-newcat]'))return;closeMenu();newCatOpen=true;render();const n=document.querySelector('form.newcatf input');if(n)n.focus()});
+document.addEventListener('submit',ev=>{const f=ev.target.closest('form.newcatf');if(!f)return;ev.preventDefault();const inp=f.querySelector('input'),v=inp.value.trim().slice(0,12);if(!v||S.cats.length>=10)return;
+  const used=new Set(S.cats.map(c=>c.c)),col=CPAL.find(h=>!used.has(h))||CPAL[S.cats.length%CPAL.length],id='c'+Date.now().toString(36);
+  S.cats=[...S.cats,{id,n:v,c:col}];newCatOpen=false;inp.blur();addingCat=id;saveLocal();render();putStart();const n=document.querySelector('form.inl input');if(n)n.focus();toast(`'${v}' 카테고리를 만들었어요`)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&newCatOpen&&ev.target.closest&&ev.target.closest('form.newcatf')){newCatOpen=false;ev.target.blur();render()}});
 document.addEventListener('click',ev=>{
   const ad=ev.target.closest('[data-addto]');if(ad){closeMenu();addingCat=addingCat===ad.dataset.addto?null:ad.dataset.addto;closedCats.delete(ad.dataset.addto);render();const n=document.querySelector('form.inl input');if(n)n.focus();return}
   const mb=ev.target.closest('[data-menu]');
@@ -655,7 +673,19 @@ document.addEventListener('click',ev=>{
     menuEl.innerHTML=`<p>우선순위</p><div class="prs">${[1,2,3,0].map(n=>`<button type="button" role="menuitemradio" aria-checked="${(x.pr||0)===n}" data-mpr="${n}" class="pb p${n}">${n?PRN[n]:'없음'}</button>`).join('')}</div><button type="button" role="menuitem" data-mdel class="del">삭제</button>`;
     document.body.append(menuEl);const r=mb.getBoundingClientRect(),w=menuEl.offsetWidth;menuEl.style.top=(scrollY+r.bottom+6)+'px';menuEl.style.left=Math.max(8,scrollX+r.right-w)+'px';
     const f=menuEl.querySelector('[aria-checked=true]');if(f)f.focus();return}
-  if(menuEl&&menuEl.contains(ev.target)){const[i,j]=menuEl.dataset.k.split(':').map(Number);
+  const cm=ev.target.closest('[data-catmenu]');
+  if(cm){const id=cm.dataset.catmenu;if(menuEl&&menuEl.dataset.cat===id){closeMenu();return}closeMenu();const c=S.cats.find(x=>x.id===id);if(!c)return;
+    menuEl=document.createElement('div');menuEl.className='menu cmenu';menuEl.dataset.cat=id;
+    menuEl.innerHTML=`<p>이름</p><input class="cmname" type="text" maxlength="12" value="${esc(c.n)}" aria-label="카테고리 이름"><p>색</p><div class="cmcol">${CPAL.map(h=>`<button type="button" data-cmcol="${h}" aria-label="색 ${h}" aria-pressed="${h===c.c}" style="--sw:${h}"></button>`).join('')}</div>${S.cats.length>1?'<button type="button" class="del" data-cmdel>카테고리 삭제</button>':''}`;
+    document.body.append(menuEl);const r=cm.getBoundingClientRect();menuEl.style.top=(scrollY+r.bottom+6)+'px';menuEl.style.left=Math.max(8,scrollX+r.left-8)+'px';menuEl.querySelector('.cmname').focus();return}
+  if(menuEl&&menuEl.dataset.cat&&menuEl.contains(ev.target)){const id=menuEl.dataset.cat;
+    const col=ev.target.closest('[data-cmcol]');if(col){S.cats=S.cats.map(c=>c.id===id?{...c,c:col.dataset.cmcol}:c);menuEl.querySelectorAll('[data-cmcol]').forEach(b=>b.setAttribute('aria-pressed',String(b===col)));saveLocal();render();putStart();return}
+    const del=ev.target.closest('[data-cmdel]');if(del){if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='정말 삭제할까요? (할 일은 첫 카테고리로 옮겨져요)';return}
+      const rest=S.cats.filter(c=>c.id!==id);if(!rest.length)return;S.cats=rest;
+      Object.keys(S.steps).forEach(k=>{if(S.steps[k].some(x=>x.cat===id)){S.steps[k]=S.steps[k].map(x=>x.cat===id?{...x,cat:rest[0].id}:x);putSteps(Number(k))}});
+      closeMenu();saveLocal();render();putStart();toast('카테고리를 삭제했어요');return}
+    return}
+  if(menuEl&&!menuEl.dataset.cat&&menuEl.contains(ev.target)){const[i,j]=menuEl.dataset.k.split(':').map(Number);
     const pr=ev.target.closest('[data-mpr]');if(pr){const n=Number(pr.dataset.mpr);S.steps[i]=stepsOf(i).map((x,q)=>{if(q!==j)return x;const y={...x};if(n)y.pr=n;else delete y.pr;return y});closeMenu();render();putSteps(i);return}
     if(ev.target.closest('[data-mdel]')){S.steps[i]=stepsOf(i).filter((_,q)=>q!==j);closeMenu();render();putSteps(i);toast('삭제했어요');return}return}
   if(menuEl)closeMenu();
