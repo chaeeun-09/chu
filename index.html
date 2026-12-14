@@ -387,6 +387,26 @@ form.inl input{height:38px;font-size:15px;background:var(--card)}form.inl .btn{m
 .catc .x{border:0;background:none;color:var(--mute);min-width:34px;min-height:34px;border-radius:8px}.catc .x:hover{background:var(--line);color:var(--ink)}
 .setp input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);padding:0 8px;font-size:14px;color-scheme:inherit}
 .chip .add{width:26px;height:26px}
+.trk2{position:relative;height:84px;margin:4px 12px 0}
+.lane{position:absolute;left:0;right:0;bottom:12px;height:4px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px)}
+.lanefill{position:absolute;left:0;bottom:12px;height:4px;border-radius:4px;background:var(--p1);transition:width .5s linear}
+.cp{position:absolute;bottom:8px;width:2px;height:12px;border-radius:2px;background:var(--line);transform:translateX(-50%)}.cp.on{background:var(--p1)}
+.star{position:absolute;bottom:19px;transform:translateX(-50%);line-height:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.star.pop{animation:starIn .5s cubic-bezier(.3,1.7,.5,1)}@keyframes starIn{from{transform:translate(-50%,-18px) scale(0)}}
+.gflag{position:absolute;right:-10px;bottom:13px;color:var(--mute);line-height:0}.gflag.on{color:var(--p1);animation:wave 1s ease-in-out infinite alternate}
+@keyframes wave{to{transform:rotate(-6deg)}}
+.runner{position:absolute;bottom:14px;transform:translateX(-50%);transition:left .5s linear;color:var(--ink);z-index:2}
+.runner .rsv{display:block}
+.runner.running .rsv{animation:bob .32s ease-in-out infinite alternate}
+.runner.running .lg1{animation:leg .32s ease-in-out infinite alternate;transform-origin:16px 23px}
+.runner.running .lg2{animation:leg .32s ease-in-out infinite alternate-reverse;transform-origin:27px 23px}
+@keyframes bob{to{transform:translateY(-3px) rotate(-3deg)}}@keyframes leg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+.runner.jump .rsv{animation:hop .6s cubic-bezier(.3,1.5,.5,1)}@keyframes hop{40%{transform:translateY(-18px) rotate(-12deg)}}
+.runner.won .rsv{animation:hop 1.2s ease-in-out infinite}
+.bub{position:absolute;bottom:100%;left:50%;transform:translate(-50%,6px);margin-bottom:4px;white-space:nowrap;background:var(--p1);color:light-dark(#fff,#160b10);font-size:12px;font-weight:800;padding:3px 9px;border-radius:7px;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.bub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-4px;border:4px solid transparent;border-top-color:var(--p1)}
+.bub.show{opacity:1;transform:translate(-50%,0)}
+.goal .fm{text-align:right;margin-top:-2px}
 .cg .steps li.next{animation:none;background:transparent;box-shadow:none}
 .cg .steps li.next:hover{background:var(--soft)}
 .menu{min-width:0;padding:8px;gap:6px;border-radius:12px}
@@ -461,13 +481,14 @@ function applyTheme(){renderCats();const r=document.documentElement.style,t=THEM
   if(document.activeElement&&document.activeElement.id==='custColor')return;
   $('#themes').innerHTML=Object.entries(THEMES).map(([k,[n,c]])=>`<button class="sw" type="button" data-theme="${k}" aria-pressed="${S.theme===k}" aria-label="${n}" title="${n}" style="--c:${c[0][0]}"></button>`).join('')+
     `<label class="swc${S.theme==='custom'?' on':''}" title="직접 고르기"><input type="color" id="custColor" value="${S.custom}" aria-label="직접 색 고르기"></label>`}
+const cleanMarks=v=>{const o={};if(v&&typeof v==='object')for(const[k,a]of Object.entries(v))if(iso.test(k)&&Array.isArray(a))o[k]=a.filter(x=>Number.isFinite(x)&&x>=0&&x<=100).slice(0,40);return o};
 const LS='pmpoqa-roadmap-v1';
-let S={start:'2026-12-11',events:[],at:{},logs:{},steps:{},focus:{},goal:120,theme:'pink',custom:'#d6336c',font:'clean',mode:'auto',cats:[{id:'study',n:'공부',c:'#d6336c'},{id:'resume',n:'이력서',c:'#7048e8'},{id:'school',n:'학교',c:'#0b7285'},{id:'life',n:'개인',c:'#e8590c'}]};
+let S={start:'2026-12-11',events:[],at:{},logs:{},steps:{},focus:{},marks:{},goal:120,theme:'pink',custom:'#d6336c',font:'clean',mode:'auto',cats:[{id:'study',n:'공부',c:'#d6336c'},{id:'resume',n:'이력서',c:'#7048e8'},{id:'school',n:'학교',c:'#0b7285'},{id:'life',n:'개인',c:'#e8590c'}]};
 const cleanLog=l=>{if(!l||typeof l!=='object')return null;const i=Number(l.i);if(!Number.isInteger(i)||i<0||i>=T.length)return null;
   return{i,note:typeof l.note==='string'?l.note.slice(0,4000):'',links:Array.isArray(l.links)?l.links.filter(u=>typeof u==='string'&&u.startsWith('https://')).slice(0,20):[],
   files:Array.isArray(l.files)?l.files.filter(f=>f&&typeof f.id==='string'&&/^[\w.-]+$/.test(f.id)).map(f=>({id:f.id,name:String(f.name||'파일').slice(0,80),type:String(f.type||'')})).slice(0,30):[]}};
 const fromDone=v=>{const o={};if(v&&typeof v.at==='object'&&v.at){for(const[k,d]of Object.entries(v.at)){const n=Number(k);if(Number.isInteger(n)&&n>=0&&n<T.length&&iso.test(d))o[n]=d}}else if(Array.isArray(v&&v.done)){v.done.filter(Number.isInteger).forEach(n=>{if(n>=0&&n<T.length)o[n]=today})}return o};
-try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&typeof v==='object'){if(v.v2&&typeof v.start==='string'&&iso.test(v.start))S.start=v.start;if(Array.isArray(v.events))S.events=v.events;S.at=fromDone(v);if(v.logs&&typeof v.logs==='object')Object.values(v.logs).forEach(l=>{const c=cleanLog(l);if(c)S.logs[c.i]=c});if(v.steps&&typeof v.steps==='object')Object.entries(v.steps).forEach(([i,list])=>{const c=cleanSteps({i,list});if(c)S.steps[c.i]=c.list});S.focus=cleanFocus(v.focus);if([60,90,120,150,180].includes(v.goal))S.goal=v.goal;readTheme(v)}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&typeof v==='object'){if(v.v2&&typeof v.start==='string'&&iso.test(v.start))S.start=v.start;if(Array.isArray(v.events))S.events=v.events;S.at=fromDone(v);if(v.logs&&typeof v.logs==='object')Object.values(v.logs).forEach(l=>{const c=cleanLog(l);if(c)S.logs[c.i]=c});if(v.steps&&typeof v.steps==='object')Object.entries(v.steps).forEach(([i,list])=>{const c=cleanSteps({i,list});if(c)S.steps[c.i]=c.list});S.marks=cleanMarks(v.marks);S.focus=cleanFocus(v.focus);if([60,90,120,150,180].includes(v.goal))S.goal=v.goal;readTheme(v)}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({...S,v2:1}))}catch(e){}};
 const isDone=i=>S.at[i]!==undefined;
 const lg=i=>S.logs[i]||{i,note:'',links:[],files:[]};
@@ -655,10 +676,34 @@ ${stepGroups(i,st,nx)}
   box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
 }
-function goalHTML(){const fm=S.focus[today]||0,G=S.goal||120,n=Math.round(G/30),T25=n*25,k=Math.min(n,Math.floor(fm/25));
+const RUNNER='<svg class="rsv" viewBox="0 0 44 40" width="50" height="45" aria-hidden="true"><g class="lgs" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line class="lg1" x1="16" y1="23" x2="13" y2="34"/><line class="lg2" x1="27" y1="23" x2="30" y2="34"/></g><g class="bdy"><rect x="6" y="5" width="32" height="19" rx="9.5" fill="var(--p1)"/><path d="M22 5h6.5a9.5 9.5 0 0 1 0 19H22z" fill="#fff" opacity=".9"/><circle cx="27" cy="12.5" r="2" fill="#17171c"/><circle cx="33" cy="12.5" r="2" fill="#17171c"/><path d="M27.5 17.5q2.75 2.2 5.5 0" stroke="#17171c" stroke-width="1.6" fill="none" stroke-linecap="round"/><rect x="9" y="8" width="7" height="2.6" rx="1.3" fill="#fff" opacity=".55"/></g></svg>';
+const STAR='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#fcc419" stroke="#e8a800" stroke-width="1"/></svg>';
+const GFLAG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 22V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 3h13l-3 4 3 4H5z" fill="var(--p1)"/></svg>';
+let lastSets=null,bubT=null;
+function goalInfo(){const G=S.goal||120,n=Math.round(G/30),T25=n*25;let fm=S.focus[today]||0;
+  if(TM&&TM.kind!=='brk')fm+=Math.max(0,(TM.dur-remain())/60000);return{G,n,T25,fm,pct:Math.min(100,fm/T25*100)}}
+function goalHTML(){const{G,n,T25,fm,pct}=goalInfo(),run=TM&&!TM.paused&&TM.kind!=='brk',marks=S.marks[today]||[];
   return `<div class="goal"><div class="gh"><span>오늘 목표</span><select id="goalSel" aria-label="하루 목표 시간">${[60,90,120,150,180].map(m=>`<option value="${m}" ${m===G?'selected':''}>${m%60?Math.floor(m/60)+'시간 '+m%60+'분':m/60+'시간'}</option>`).join('')}</select></div>
-<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${T25}" aria-valuenow="${fm}"><i style="width:${Math.min(100,fm/T25*100)}%"></i></div>
-<p class="fm">세트 <strong>${k}/${n}</strong> · <strong>${fm}</strong>/${T25}분${fm>=T25?' · 달성!':''}</p></div>`}
+<div class="trk2" role="img" aria-label="오늘 집중 ${Math.floor(fm)}분, 목표 ${T25}분">
+<div class="lane"></div><div class="lanefill" id="laneFill" style="width:${pct}%"></div>
+${Array.from({length:n-1},(_,q)=>`<span class="cp${fm>=(q+1)*25?' on':''}" data-cp="${q+1}" style="left:${(q+1)/n*100}%"></span>`).join('')}
+<div id="starBox">${marks.map(m=>`<span class="star" style="left:${m}%">${STAR}</span>`).join('')}</div>
+<span class="gflag${pct>=100?' on':''}">${GFLAG}</span>
+<div class="runner${run?' running':''}${pct>=100?' won':''}" id="runner" style="left:${pct}%"><div class="bub" id="bub" aria-live="polite"></div>${RUNNER}</div>
+</div><p class="fm" id="fmTxt"><strong>${Math.floor(fm)}</strong>/${T25}분</p></div>`}
+function runnerSay(t){const r=$('#runner'),b=$('#bub');if(!r||!b)return;b.textContent=t;r.classList.remove('jump');void r.offsetWidth;r.classList.add('jump');b.classList.add('show');clearTimeout(bubT);bubT=setTimeout(()=>b.classList.remove('show'),1700)}
+function tickRunner(){const r=$('#runner');if(!r)return;const{n,T25,fm,pct}=goalInfo();
+  r.style.left=pct+'%';const lf=$('#laneFill');if(lf)lf.style.width=pct+'%';const ft=$('#fmTxt');if(ft)ft.innerHTML=`<strong>${Math.floor(fm)}</strong>/${T25}분`;
+  r.classList.toggle('running',!!(TM&&!TM.paused&&TM.kind!=='brk'));
+  document.querySelectorAll('.cp').forEach(c=>c.classList.toggle('on',fm>=Number(c.dataset.cp)*25));
+  const sets=Math.floor(fm/25);if(lastSets===null)lastSets=sets;
+  if(sets>lastSets){lastSets=sets;const rb=r.getBoundingClientRect();
+    if(sets>=n){r.classList.add('won');document.querySelector('.gflag')?.classList.add('on');runnerSay('결승! 오늘 목표 달성');burst(rb.left+rb.width/2,rb.top,90);toast('오늘 목표 달성! 도파민 가득')}
+    else{runnerSay(`세트 ${sets} 클리어!`);burst(rb.left+rb.width/2,rb.top,26)}}}
+let markT=null;
+function addMark(){const{pct}=goalInfo(),L=S.marks[today]||[];S.marks[today]=[...L,Math.round(pct*10)/10].slice(-40);saveLocal();
+  const box=$('#starBox');if(box){const e=document.createElement('span');e.className='star pop';e.style.left=pct+'%';e.innerHTML=STAR;box.append(e)}
+  clearTimeout(markT);markT=setTimeout(putFocus,2500)}
 const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
 function remain(){return TM?(TM.paused?TM.left:TM.end-Date.now()):25*60000}
 function updateTimer(){
@@ -669,6 +714,7 @@ function updateTimer(){
   pr.style.strokeDashoffset=String(1000*(1-r/dur));pr.style.setProperty('--tc',k[2]);
   $('#ttime').textContent=mmss(r);$('#tlabel').textContent=TM?(TM.paused?'멈춤 · ':'')+k[0]:'준비';
   document.title=TM&&!TM.paused?mmss(r)+' · '+k[0]:'하루한정';
+  tickRunner();
   const key=(TM?(TM.paused?'p':'r'):'i')+'|'+(PR||'');
   if(key===tKey)return;tKey=key;
   const B=(t,l,c)=>`<button class="btn${c?' pri':''}" data-t="${t}">${l}</button>`;
@@ -678,7 +724,7 @@ function updateTimer(){
 }
 function beep(){try{if(!actx)return;let t=actx.currentTime;for(let n=0;n<3;n++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.4);t+=.5}}catch(e){}}
 function addFocus(m){if(m<1)return;S.focus[today]=(S.focus[today]||0)+Math.round(m);putFocus()}
-function finish(){const k=TM.kind;if(k!=='brk')addFocus(TM.dur/60000);TM=null;saveTM();PR=k;beep();render();
+function finish(){const k=TM.kind;if(k!=='brk')addFocus(TM.dur/60000);TM=null;saveTM();PR=k;beep();render();tickRunner();
   const tw=document.querySelector('.timer');if(tw){tw.classList.add('done');const r=tw.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,k==='brk'?24:70);setTimeout(()=>tw.classList.remove('done'),800)}
   toast(k==='five'?'5분 해냈어요!':k==='focus'?'25분 집중 완료!':'휴식 끝, 다시 가 볼까요?')}
 function startT(kind){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
@@ -692,7 +738,7 @@ const delEvent=id=>write(()=>db.doc('events/'+id).delete(),'삭제');
 const putDone=()=>write(()=>db.doc('meta/progress').set({at:S.at}),'진행 상황');
 const putLog=i=>write(()=>db.doc('logs/t'+i).set({...lg(i),i}),'기록');
 const putSteps=i=>write(()=>db.doc('steps/t'+i).set({i,list:stepsOf(i)}),'단계');
-const putFocus=()=>write(()=>db.doc('meta/focus').set({days:S.focus}),'집중 시간');
+const putFocus=()=>write(()=>db.doc('meta/focus').set({days:S.focus,marks:S.marks}),'집중 시간');
 const putStart=()=>write(()=>db.doc('meta/settings').set({start:S.start,goal:S.goal,theme:S.theme,custom:S.custom,font:S.font,mode:S.mode,cats:S.cats}),'설정');
 
 $('#f-kind').innerHTML=KINDS.map(k=>`<option>${k}</option>`).join('');
@@ -790,6 +836,7 @@ function toast(m){if(!toastEl){toastEl=document.createElement('div');toastEl.cla
   toastEl.textContent=m;requestAnimationFrame(()=>toastEl.classList.add('show'));clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2200)}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.checked||!(t.matches('input[data-step]')||t.matches('input[data-i]')))return;
   const r=t.getBoundingClientRect();
+  setTimeout(()=>{addMark();runnerSay(t.matches('input[data-i]')?'과제 클리어!':'+1 완료!')},40);
   if(t.matches('input[data-i]')){burst(innerWidth/2,innerHeight*.45,90);setTimeout(()=>burst(r.left+r.width/2,r.top,30),120);toast('오늘의 한 정 복용 완료!');}
   else{burst(r.left+r.width/2,r.top+r.height/2,22);const key=t.dataset.step;setTimeout(()=>{const li=document.querySelector(`input[data-step="${key}"]`);if(li)li.closest('li').classList.add('pop')},0)}
 },true);
@@ -801,7 +848,7 @@ const timer=setTimeout(()=>{if(!db)status('이 브라우저에만 저장 중이�
 if(LOCAL){clearTimeout(timer);assets=localAssets;$('#bk').hidden=false;
   status('이 브라우저에만 저장돼요. 가끔 백업해 두세요.');
   (async()=>{for(const l of Object.values(S.logs))for(const f of l.files)if(!urls[f.id]){try{const b=await tx('readonly',st=>st.get(f.id));if(b)urls[f.id]=URL.createObjectURL(b)}catch(e){}}render()})();
-  $('#exp').addEventListener('click',()=>{const b=new Blob([JSON.stringify({app:'pmpoqa-roadmap',v:2,start:S.start,events:S.events,at:S.at,logs:S.logs,steps:S.steps,focus:S.focus,goal:S.goal,theme:S.theme,custom:S.custom,font:S.font,mode:S.mode,cats:S.cats},null,2)],{type:'application/json'});
+  $('#exp').addEventListener('click',()=>{const b=new Blob([JSON.stringify({app:'pmpoqa-roadmap',v:2,start:S.start,events:S.events,at:S.at,logs:S.logs,steps:S.steps,focus:S.focus,marks:S.marks,goal:S.goal,theme:S.theme,custom:S.custom,font:S.font,mode:S.mode,cats:S.cats},null,2)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pmpoqa-backup-'+today+'.json';document.body.append(a);a.click();a.remove()});
   $('#imp').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
     try{const v=JSON.parse(await f.text());if(!v||v.app!=='pmpoqa-roadmap')throw 0;
@@ -825,7 +872,7 @@ if(!LOCAL)(async()=>{
   db.collection('logs').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const c=cleanLog(x.data());if(c)o[c.i]=c});
     Object.keys(tmr).forEach(i=>{if(S.logs[i])o[i]=S.logs[i]});S.logs=o;saveLocal();render()},()=>{});
   db.collection('steps').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const c=cleanSteps(x.data());if(c)o[c.i]=c.list});S.steps=o;saveLocal();render()},()=>{});
-  db.doc('meta/focus').onSnapshot(s=>{if(s.exists){const v=s.data();S.focus=cleanFocus(v&&v.days);saveLocal();render()}},()=>{});
+  db.doc('meta/focus').onSnapshot(s=>{if(s.exists){const v=s.data();S.focus=cleanFocus(v&&v.days);S.marks=cleanMarks(v&&v.marks);saveLocal();render()}},()=>{});
   try{assets=await claude.use('assets')}catch(e){assets=null}render();
   db.doc('meta/settings').onSnapshot(s=>{if(s.exists){const v=s.data();if(typeof v.start==='string'&&iso.test(v.start))S.start=v.start;if([60,90,120,150,180].includes(v.goal))S.goal=v.goal;readTheme(v);saveLocal();render()}},()=>{});
 })();
