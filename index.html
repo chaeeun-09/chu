@@ -158,7 +158,7 @@ body.noselect,body.noselect *{user-select:none;-webkit-user-select:none;cursor:g
 .cgh .chev{margin-left:auto;color:var(--mute);transition:transform .2s}.cg.closed .chev{transform:rotate(-90deg)}
 .cg.closed .steps{display:none}
 .cg .steps{min-height:12px;border-radius:12px}.cg .steps li{border-left:4px solid var(--k)}
-body.dragging .cg .steps{outline:2px dashed color-mix(in srgb,var(--k) 45%,transparent);outline-offset:3px;min-height:48px}
+body.dragging .cg .steps{min-height:40px}
 .catsel{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px;padding:0 6px;max-width:110px}
 .cats{display:flex;flex-wrap:wrap;gap:8px}.catc{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:2px 2px 2px 6px}
 .catc input[type=color]{width:28px;height:28px;border:0;padding:0;background:none;cursor:pointer}.catc input[type=text]{width:84px;height:40px;border:0;background:none;font-size:15px;font-weight:700}
@@ -390,7 +390,8 @@ form.inl input{height:38px;font-size:15px;background:var(--card)}form.inl .btn{m
 .cmore{width:26px;height:26px;border:0;border-radius:7px;background:none;color:var(--mute);font-size:14px;opacity:0;transition:opacity .15s}
 .chip:hover .cmore,.cmore:focus-visible,.cmore[aria-expanded=true]{opacity:1}.cmore:hover{background:var(--card);color:var(--ink)}
 @media(hover:none){.cmore{opacity:.6}}
-.newcat{border:1px dashed var(--line);background:none;color:var(--mute);border-radius:10px;min-height:32px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer}
+.newcat{border:0;background:none;color:var(--mute);border-radius:8px;min-height:28px;padding:0 6px;font-size:13px;font-weight:700;cursor:pointer}
+.cattop{display:flex;justify-content:flex-end;margin:-4px 0 6px}.cattop form.newcatf{flex:1}
 .newcat:hover{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
 form.newcatf{display:flex;gap:8px;max-width:360px}form.newcatf input{flex:1;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:14px;color:var(--ink)}form.newcatf .btn{min-height:36px}
 .cmenu{width:236px}.cmname{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 10px;font-size:14px;color:var(--ink)}
@@ -398,7 +399,7 @@ form.newcatf{display:flex;gap:8px;max-width:360px}form.newcatf input{flex:1;heig
 .cmcol button{aspect-ratio:1;border:0;border-radius:7px;background:var(--sw);cursor:pointer}.cmcol [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .cmenu .del.sure{color:#fff;background:#e03131;line-height:1.35;padding:6px 10px;white-space:normal}
 .frow{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
-.frow .finish{background:none!important;box-shadow:none!important;padding:6px 4px;border-radius:0;color:var(--mute);font-weight:700}
+.frow .finish{background:none!important;box-shadow:none!important;border:0!important;outline:0;padding:6px 4px;border-radius:0;color:var(--mute);font-weight:700}
 .frow .finish:hover{color:var(--ink)}
 .frow.ready .finish{color:var(--p1)}
 .frow .finish:has(input:checked){color:var(--p1)}.frow .finish:has(input:checked) input{background:var(--p1);box-shadow:none}
@@ -621,7 +622,7 @@ const orderOf=st=>S.cats.flatMap(c=>st.map((x,j)=>[x,j]).filter(([x])=>catOf(x)=
 function stepGroups(i,st,nx){return S.cats.map(c=>{const js=orderOf(st).filter(j=>catOf(st[j])===c.id);
   return `<section class="cg${closedCats.has(c.id)?' closed':''}" style="--k:${c.c}"><div class="chip"><button class="chipn" type="button" data-cat-toggle="${esc(c.id)}" aria-expanded="${!closedCats.has(c.id)}"><i></i>${esc(c.n)}${js.length?`<small>${js.filter(j=>st[j].d).length}/${js.length}</small>`:''}</button><button class="add" type="button" data-addto="${esc(c.id)}" aria-label="${esc(c.n)}에 할 일 추가">+</button><button class="cmore" type="button" data-catmenu="${esc(c.id)}" aria-label="${esc(c.n)} 카테고리 편집">⋯</button></div>
 <ol class="steps" data-cat="${esc(c.id)}">${js.map(j=>{const x=st[j];return `<li class="${x.d?'d':''}${j===nx?' next':''}" data-j="${j}"><button class="grip" type="button" data-grip="${i}:${j}" aria-label="순서 옮기기 (위·아래 화살표)">${GRIP}</button><label class="ck"><input type="checkbox" data-step="${i}:${j}" ${x.d?'checked':''} aria-label="${esc(x.t)}"><span class="bl"></span></label><span class="tt">${x.tg?`<em class="tg">${esc(x.tg)}</em>`:''}${esc(x.t)}</span>${x.pr?`<span class="pb p${x.pr}">${PRN[x.pr]}</span>`:''}<button class="more" type="button" data-menu="${i}:${j}" aria-label="${esc(x.t)} 메뉴">⋯</button></li>`}).join('')}</ol>
-${addingCat===c.id?`<form class="addstep inl" data-addstep="${i}" data-cat="${esc(c.id)}"><input type="text" maxlength="80" placeholder="${esc(c.n)} 할 일 입력" aria-label="${esc(c.n)} 할 일 입력"><button class="btn pri">추가</button></form>`:''}</section>`}).join('')+(newCatOpen?`<form class="newcatf"><input type="text" maxlength="12" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button class="btn pri">만들기</button></form>`:(S.cats.length<10?'<button class="newcat" type="button" data-newcat>+ 카테고리</button>':''))}
+${addingCat===c.id?`<form class="addstep inl" data-addstep="${i}" data-cat="${esc(c.id)}"><input type="text" maxlength="80" placeholder="${esc(c.n)} 할 일 입력" aria-label="${esc(c.n)} 할 일 입력"><button class="btn pri">추가</button></form>`:''}</section>`}).join('')}
 function renderCats(){const box=$('#cats'),ae=document.activeElement;if(!box||(ae&&box.contains(ae)&&ae.matches('input[type=text],input[type=color]')))return;
   box.innerHTML=S.cats.map((c,k)=>`<div class="catc"><input type="color" value="${c.c}" data-catc="${k}" aria-label="${esc(c.n)} 색"><input type="text" value="${esc(c.n)}" maxlength="12" data-catn="${k}" aria-label="카테고리 이름"><button class="x" type="button" data-catdel="${k}" aria-label="${esc(c.n)} 삭제" ${S.cats.length<2?'disabled':''}>✕</button></div>`).join('')+'<button class="btn" type="button" data-catadd>+ 추가</button>'}
 function moveStep(i,from,to){const L=[...stepsOf(i)];if(to<0||to>=L.length||from===to)return false;const[x]=L.splice(from,1);L.splice(to,0,x);S.steps[i]=L;return true}
@@ -706,7 +707,7 @@ function renderToday(P){
   else{const i=tt.i,w=Math.floor(i/7),p=ph(w),st=stepsOf(i),ord=orderOf(st),nx=ord.find(j=>!st[j].d)??-1;
     L=`<div style="--c:var(--${p.c})"><p class="eyebrow">${fmtK(today)} · ${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}</p><h2 class="big">${esc(T[i])}</h2>
 <p class="sub">${st.filter(x=>x.d).length}/${st.length} 단계${st.every(x=>!x.d)?' · 첫 단계만 하면 돼요':''}${st.some(x=>x.pr)?` · <button class="lnk" data-sortpr="${i}">우선순위순</button>`:''}</p>
-${stepGroups(i,st,nx)}
+<div class="cattop">${newCatOpen?`<form class="newcatf"><input type="text" maxlength="12" placeholder="새 카테고리 이름" aria-label="새 카테고리 이름"><button class="btn pri">만들기</button></form>`:(S.cats.length<10?'<button class="newcat" type="button" data-newcat>+ 카테고리</button>':'')}</div>${stepGroups(i,st,nx)}
 <div class="frow${nx<0?' ready':''}"><label class="finish"><input type="checkbox" data-i="${i}">과제 완료</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
   box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
