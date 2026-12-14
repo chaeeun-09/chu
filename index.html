@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PM·PO·QA 8주 로드맵</title>
-<meta name="claude:search" content="PM, PO, QA 직무 준비를 위한 8주 공부 플래너로, 상단 메뉴에서 오늘·일정 캘린더·로드맵 화면을 오간다. 오늘 화면은 그날 과제 하나와 작게 쪼갠 단계, 원형 집중 타이머(5분만 하기, 25분 집중)를 보여 준다. 로드맵은 주차별 단계가 지하철 노선처럼 이어지고 아래에 주차별 과제 체크리스트가 있으며, 캘린더는 날짜마다 그날의 공부 과제가 들어간 월간 달력이다. 개인 일정을 추가하고 공부 못 하는 날을 표시하면 계획이 자동으로 뒤로 밀리는 학습 플래너.">
+<title>하루한정</title>
+<meta name="claude:search" content="하루한정: 하루에 과제 한 알씩 먹듯 공부하는 PM·PO·QA 8주 공부 플래너. 오늘 화면에는 투두메이트처럼 카테고리 칩 아래 할 일과 원형 집중 타이머가 있고, 일정 캘린더와 노선도 모양 로드맵 화면이 있다. 핑크 기본 테마, 캡슐 알약 로고의 ADHD 친화 학습 앱.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap">
 <style>
@@ -62,11 +62,12 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:
 <style>
 .top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between;padding-bottom:8px}
 .top h1{font-size:clamp(30px,4.4vw,46px)}
+.top h1.brand{display:flex;align-items:center;gap:10px;font-size:26px;line-height:1}.brand svg{width:34px;height:34px;flex:none}.brand small{font-family:Pretendard,sans-serif;font-size:13px;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:2px}
 .top p{margin:8px 0 0;color:var(--mute);max-width:60ch}
 .kpi{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end}
 .kpi div{display:grid}
 .kpi small{color:var(--mute);font-size:13px}
-.kpi strong{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi strong{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi input{height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 #status{font-size:13px;color:var(--mute)}
 .gear{align-self:center}
@@ -84,7 +85,7 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:
 </style>
 <header class="band" style="padding-bottom:0">
 <div class="wrap top">
-<h1>PM·PO·QA 8주</h1>
+<h1 class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><g transform="rotate(-35 17 17)"><rect x="3" y="11" width="28" height="12" rx="6" fill="var(--p1)"/><path d="M17 11h8a6 6 0 0 1 0 12h-8z" fill="color-mix(in srgb,var(--p1) 30%,var(--bg))"/><rect x="3" y="11" width="28" height="12" rx="6" fill="none" stroke="var(--p1)" stroke-width="2"/><rect x="7" y="13.5" width="6" height="2.4" rx="1.2" fill="#fff" opacity=".7"/></g></svg>하루한정<small>PM·PO·QA 8주</small></h1>
 <div class="kpi">
 <div><small>진행</small><strong id="pct">0%</strong></div>
 <div><small>끝나는 날 <span id="delta"></span></small><strong id="end">—</strong></div>
@@ -132,7 +133,7 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--p1);outline-offset:
 @media(max-width:820px){.today{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.top p{display:none}.timer{width:min(100%,220px)}}
 .eyebrow{font-size:14px;font-weight:700;color:var(--c,var(--p1));margin:0 0 8px}
-.big{font-size:clamp(28px,3.6vw,40px);margin:0 0 8px}
+.big{font-size:clamp(22px,2.4vw,28px);margin:0 0 8px}
 .sub{color:var(--mute);margin:0 0 16px}
 .steps{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
 .steps li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 4px;background:var(--bg);user-select:none;-webkit-user-select:none}
@@ -589,7 +590,7 @@ function updateTimer(){
   const tw=pr.closest('.timer');if(tw)tw.classList.toggle('run',!!(TM&&!TM.paused));
   pr.style.strokeDashoffset=String(1000*(1-r/dur));pr.style.setProperty('--tc',k[2]);
   $('#ttime').textContent=mmss(r);$('#tlabel').textContent=TM?(TM.paused?'멈춤 · ':'')+k[0]:'준비';
-  document.title=TM&&!TM.paused?mmss(r)+' · '+k[0]:'PM·PO·QA 8주 로드맵';
+  document.title=TM&&!TM.paused?mmss(r)+' · '+k[0]:'하루한정';
   const key=(TM?(TM.paused?'p':'r'):'i')+'|'+(PR||'');
   if(key===tKey)return;tKey=key;
   const B=(t,l,c)=>`<button class="btn${c?' pri':''}" data-t="${t}">${l}</button>`;
@@ -710,7 +711,7 @@ function toast(m){if(!toastEl){toastEl=document.createElement('div');toastEl.cla
   toastEl.textContent=m;requestAnimationFrame(()=>toastEl.classList.add('show'));clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2200)}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.checked||!(t.matches('input[data-step]')||t.matches('input[data-i]')))return;
   const r=t.getBoundingClientRect();
-  if(t.matches('input[data-i]')){burst(innerWidth/2,innerHeight*.45,90);setTimeout(()=>burst(r.left+r.width/2,r.top,30),120);toast('과제 완료! 잘했어요');}
+  if(t.matches('input[data-i]')){burst(innerWidth/2,innerHeight*.45,90);setTimeout(()=>burst(r.left+r.width/2,r.top,30),120);toast('오늘의 한 정 복용 완료!');}
   else{burst(r.left+r.width/2,r.top+r.height/2,22);const key=t.dataset.step;setTimeout(()=>{const li=document.querySelector(`input[data-step="${key}"]`);if(li)li.closest('li').classList.add('pop')},0)}
 },true);
 let introDone=false;const roadIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!introDone){introDone=true;const rd=$('#road');rd.classList.add('intro');setTimeout(()=>rd.classList.remove('intro'),2200)}},{threshold:.3});
