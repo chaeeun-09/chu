@@ -473,6 +473,9 @@ body.fm .fmnow{display:block;margin:0;text-align:center;font-size:clamp(16px,2.6
 .tlog textarea:focus{outline:none;border-color:var(--p1)}
 .tlog.need textarea{border-color:color-mix(in srgb,var(--p1) 60%,var(--line))}.tlog.need small{color:var(--p1)}
 </style>
+<style>
+.st .wd,.st .wr{display:none}.st b{font-size:12px;opacity:.85}.st .wt{font-size:14px;line-height:1.3}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -508,7 +511,7 @@ const F=['피그마 공식 입문 영상 첫 편 틀기','버튼 하나에 오�
 '자동화할 흐름 후보 적기','npm init playwright 실행하기','페이지 객체 파일 하나 만들기','Postman에서 GET 요청 하나 보내기','.github/workflows 파일 만들기','테스트 하나 일부러 깨뜨려 보기','문서 제목과 소제목 3개 쓰기',
 '스크럼 가이드 목차 훑기','스토리 하나를 형식대로 쓰기','RICE 표 머리글 만들기','에픽 3개 이름 정하기','이번 스프린트 목표 한 문장 쓰기','Now 칸에 항목 3개 넣기','선생님용 보고 3줄 쓰기',
 'Rels 북극성 지표 후보 2개 적기','DB 접속해서 테이블 목록 보기','추적할 이벤트 이름 5개 적기','개선 전 지표 하나 기록하기','케이스 스터디 목차 정하기','이력서 파일 하나 복사하기','3분 발표 첫 문장 쓰기'];
-const defSteps=i=>[{tg:'2분',t:F[i]},{tg:'25분×'+Math.round((S.goal||120)/30),t:'본 공부'},{tg:'10분',t:'저장하고 한 줄 기록'}].map(x=>({...x,d:false}));
+const defSteps=i=>[{tg:'2분',t:F[i]},{tg:((S.goal||120)%60?(S.goal||120)+'분':(S.goal||120)/60+'시간'),t:'본 공부 (25분 집중 반복)'},{tg:'10분',t:'저장하고 한 줄 기록'}].map(x=>({...x,d:false}));
 const cleanSteps=v=>{if(!v||typeof v!=='object')return null;const i=Number(v.i);if(!Number.isInteger(i)||i<0||i>=T.length||!Array.isArray(v.list))return null;
   return{i,list:v.list.filter(x=>x&&typeof x.t==='string').slice(0,20).map(x=>({t:x.t.slice(0,80),d:!!x.d,...(typeof x.tg==='string'&&x.tg?{tg:x.tg.slice(0,12)}:{}),...([1,2,3].includes(x.pr)?{pr:x.pr}:{}),...(typeof x.cat==='string'&&/^[\w-]{1,20}$/.test(x.cat)?{cat:x.cat}:{})}))}};
 const cleanFocus=v=>{const o={};if(v&&typeof v==='object')for(const[k,m]of Object.entries(v))if(iso.test(k)&&Number.isFinite(m)&&m>=0)o[k]=Math.min(1440,Math.round(m));return o};
@@ -583,7 +586,7 @@ function renderRoad(P){
   for(let w=0;w<8;w++){
     const[a,b]=weekRange(P,w),p=ph(w);
     let dn=0;for(let i=w*7;i<w*7+7;i++)if(isDone(i))dn++;
-    h+=`<button class="st${dn===7?' full':''}${w===selW?' on':''}" data-w="${w}" aria-pressed="${w===selW}" style="--c:var(--${p.c});--f:${dn/7};--i:${w}" aria-label="${w+1}주차 ${W[w][0]}, ${dn}/7 완료">${w===P.curW?'<i class="now">지금</i>':''}<span class="seg"></span><span class="dot"></span><b>${w+1}주차 · ${dn}/7</b><span class="wt">${W[w][0]}</span><span class="wd">${W[w][1]}</span><span class="wr">${short(a)} – ${short(b)}</span></button>`;
+    h+=`<button class="st${dn===7?' full':''}${w===selW?' on':''}" data-w="${w}" aria-pressed="${w===selW}" style="--c:var(--${p.c});--f:${dn/7};--i:${w}" aria-label="${w+1}주차 ${W[w][0]}, ${dn}/7 완료, ${short(a)}부터" title="${W[w][1]} · ${short(a)} – ${short(b)}">${w===P.curW?'<i class="now">지금</i>':''}<span class="seg"></span><span class="dot"></span><b>${w+1}주차</b><span class="wt">${W[w][0]}</span></button>`;
   }
   $('#road').innerHTML=h;
   const w=selW,p=ph(w);
@@ -757,14 +760,14 @@ function renderToday(P){
 const RUNNER='<svg class="rsv" viewBox="0 0 44 40" width="50" height="45" aria-hidden="true"><g class="lgs" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line class="lg1" x1="16" y1="23" x2="13" y2="34"/><line class="lg2" x1="27" y1="23" x2="30" y2="34"/></g><g class="bdy"><rect x="6" y="5" width="32" height="19" rx="9.5" fill="var(--p1)"/><path d="M22 5h6.5a9.5 9.5 0 0 1 0 19H22z" fill="#fff" opacity=".9"/><circle cx="27" cy="12.5" r="2" fill="#17171c"/><circle cx="33" cy="12.5" r="2" fill="#17171c"/><path d="M27.5 17.5q2.75 2.2 5.5 0" stroke="#17171c" stroke-width="1.6" fill="none" stroke-linecap="round"/><rect x="9" y="8" width="7" height="2.6" rx="1.3" fill="#fff" opacity=".55"/></g></svg>';
 const STAR='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#fcc419" stroke="#e8a800" stroke-width="1"/></svg>';
 const GFLAG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 22V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 3h13l-3 4 3 4H5z" fill="var(--p1)"/></svg>';
-let lastSets=null,bubT=null;
-function goalInfo(){const G=S.goal||120,n=Math.round(G/30),T25=n*25;let fm=S.focus[today]||0;
+let lastSets=null,lastWon=false,bubT=null;
+function goalInfo(){const G=S.goal||120,n=Math.ceil(G/25),T25=G;let fm=S.focus[today]||0;
   if(TM&&TM.kind!=='brk')fm+=Math.max(0,(TM.dur-remain())/60000);return{G,n,T25,fm,pct:Math.min(100,fm/T25*100)}}
 function goalHTML(){const{G,n,T25,fm,pct}=goalInfo(),run=TM&&!TM.paused&&TM.kind!=='brk',marks=S.marks[today]||[];
   return `<div class="goal"><div class="gh"><span>오늘 목표</span><select id="goalSel" aria-label="하루 목표 시간">${[60,90,120,150,180].map(m=>`<option value="${m}" ${m===G?'selected':''}>${m%60?Math.floor(m/60)+'시간 '+m%60+'분':m/60+'시간'}</option>`).join('')}</select></div>
 <div class="trk2" role="img" aria-label="오늘 집중 ${Math.floor(fm)}분, 목표 ${T25}분">
 <div class="lane"></div><div class="lanefill" id="laneFill" style="width:${pct}%"></div>
-${Array.from({length:n-1},(_,q)=>`<span class="cp${fm>=(q+1)*25?' on':''}" data-cp="${q+1}" style="left:${(q+1)/n*100}%"></span>`).join('')}
+${Array.from({length:n-1},(_,q)=>`<span class="cp${fm>=(q+1)*25?' on':''}" data-cp="${q+1}" style="left:${(q+1)*25/T25*100}%"></span>`).join('')}
 <div id="starBox">${marks.map(m=>`<span class="star" style="left:${m}%">${STAR}</span>`).join('')}</div>
 <span class="gflag${pct>=100?' on':''}">${GFLAG}</span>
 <div class="runner${run?' running':''}${pct>=100?' won':''}" id="runner" style="left:${pct}%"><div class="bub" id="bub" aria-live="polite"></div>${RUNNER}</div>
@@ -774,10 +777,10 @@ function tickRunner(){const r=$('#runner');if(!r)return;const{n,T25,fm,pct}=goal
   r.style.left=pct+'%';const lf=$('#laneFill');if(lf)lf.style.width=pct+'%';const ft=$('#fmTxt');if(ft)ft.innerHTML=`<strong>${Math.floor(fm)}</strong>/${T25}분`;
   r.classList.toggle('running',!!(TM&&!TM.paused&&TM.kind!=='brk'));
   document.querySelectorAll('.cp').forEach(c=>c.classList.toggle('on',fm>=Number(c.dataset.cp)*25));
-  const sets=Math.floor(fm/25);if(lastSets===null)lastSets=sets;
-  if(sets>lastSets){lastSets=sets;const rb=r.getBoundingClientRect();
-    if(sets>=n){r.classList.add('won');document.querySelector('.gflag')?.classList.add('on');runnerSay('결승! 오늘 목표 달성');burst(rb.left+rb.width/2,rb.top,90);toast('오늘 목표 달성! 도파민 가득')}
-    else{runnerSay(`세트 ${sets} 클리어!`);burst(rb.left+rb.width/2,rb.top,26)}}}
+  const sets=Math.min(Math.floor(fm/25),n-1),won=fm>=T25;if(lastSets===null){lastSets=sets;lastWon=won}
+  if(won&&!lastWon){lastWon=true;lastSets=sets;const rb=r.getBoundingClientRect();{r.classList.add('won');document.querySelector('.gflag')?.classList.add('on');runnerSay('결승! 오늘 목표 달성');burst(rb.left+rb.width/2,rb.top,90);toast('오늘 목표 달성! 도파민 가득')}}
+  else if(!won&&sets>lastSets){lastSets=sets;const rb=r.getBoundingClientRect();runnerSay(`세트 ${sets} 클리어!`);burst(rb.left+rb.width/2,rb.top,26)}
+  if(!won)lastWon=false}
 let markT=null;
 function addMark(){const{pct}=goalInfo(),L=S.marks[today]||[];S.marks[today]=[...L,Math.round(pct*10)/10].slice(-40);saveLocal();
   const box=$('#starBox');if(box){const e=document.createElement('span');e.className='star pop';e.style.left=pct+'%';e.innerHTML=STAR;box.append(e)}
