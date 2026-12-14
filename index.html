@@ -505,6 +505,9 @@ html[data-ff=hand] body{font-size:17px}
 .setbar .btn{min-height:40px;padding:0 20px}
 a.btn.gear{display:inline-flex;align-items:center;text-decoration:none;color:inherit}a.btn.gear[aria-current]{box-shadow:inset 0 0 0 1.5px var(--p1);color:var(--p1)}
 </style>
+<style>
+.donebtns{display:flex;gap:8px;flex-wrap:wrap}.btn.ghost{background:none;color:var(--mute)}.btn.ghost:hover{color:var(--ink)}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -778,7 +781,7 @@ function renderToday(P){
   if(drag)return;
   const tt=viewTask(P),doneT=(P.byDate[vd]||[]).filter(isDone),isT=vd===today,past=vd<today;let L;
   if(!tt&&P.blocked.has(vd))L=`${dayNav()}<h2 class="big">${isT?'오늘은':past?'이날은':'이날은'} 쉬는 날이에요</h2><p class="sub">${isT?'푹 쉬고 내일 다시 시작해요.':evsOn(vd).map(e=>esc(e.t||e.title||'')).filter(Boolean).join(', ')}</p>`;
-  else if(!tt)L=`${dayNav()}<h2 class="big">${isT?(doneT.length?'오늘 과제를 끝냈어요':'오늘은 계획된 과제가 없어요'):past?'이날 한 과제가 없어요':'이날은 계획된 과제가 없어요'}</h2><p class="sub">${doneT.map(i=>esc(T[i])).join(', ')}</p>${isT?'<button class="btn" data-t="ahead">다음 과제 미리 하기</button>':''}`;
+  else if(!tt)L=`${dayNav()}<h2 class="big">${isT?(doneT.length?'오늘 과제를 끝냈어요':'오늘은 계획된 과제가 없어요'):past?'이날 한 과제가 없어요':'이날은 계획된 과제가 없어요'}</h2><p class="sub">${doneT.map(i=>esc(T[i])).join(', ')}</p><div class="donebtns">${isT?'<button class="btn" data-t="ahead">다음 과제 미리 하기</button>':''}${doneT.length?`<button class="btn ghost" data-undo="${doneT.join(',')}">완료 취소하기</button>`:''}</div>`;
   else{const i=tt.i,w=Math.floor(i/7),p=ph(w),st=stepsOf(i),ord=orderOf(st),nx=ord.find(j=>!st[j].d)??-1;
     L=`<div style="--c:var(--${p.c})">${dayNav()}<p class="eyebrow">${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}${isDone(i)?' · 완료함':''}</p><h2 class="big">${esc(T[i])}</h2>
 <p class="sub">${st.filter(x=>x.d).length}/${st.length} 단계${st.every(x=>!x.d)?' · 첫 단계만 하면 돼요':''}${st.some(x=>x.pr)?` · <button class="lnk" data-sortpr="${i}">우선순위순</button>`:''}</p>
@@ -902,6 +905,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(!t.matches('i
     try{const r=await assets.upload(f);const l=lg(i);S.logs[i]={...l,i,files:[...l.files,{id:String(r.id),name:f.name.slice(0,80),type:String(r.contentType||f.type||'')}]};saveLocal();putLog(i)}
     catch(e){if(st())st().textContent='올리지 못했어요: '+((e&&e.message)||'다시 시도해 주세요');return}}
   render();});
+document.addEventListener('click',ev=>{const u=ev.target.closest('[data-undo]');if(!u)return;u.dataset.undo.split(',').forEach(k=>delete S.at[k]);saveLocal();render();if(typeof putDone==='function'&&dbOn)putDone();toast('완료를 취소했어요. 다시 해 봐요!')});
 document.addEventListener('click',ev=>{const d=ev.target.closest('[data-day]');if(!d)return;const n=Number(d.dataset.day);vd=n===0?today:fmt(add(parse(vd),n));closeMenu();addingCat=null;render()});
 document.addEventListener('keydown',ev=>{if(document.body.classList.contains('fm')||!document.querySelector('#todaybox')||location.hash.match(/calendar|roadmap|settings/))return;const t=ev.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;if(ev.altKey&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){ev.preventDefault();vd=fmt(add(parse(vd),ev.key==='ArrowLeft'?-1:1));render()}});
 document.addEventListener('click',ev=>{
@@ -960,7 +964,9 @@ function step(){const dpr=devicePixelRatio||1;fc.setTransform(dpr,0,0,dpr,0,0);f
   fc.globalAlpha=1;if(parts.length)requestAnimationFrame(step);else{fxOn=false;fc.clearRect(0,0,innerWidth,innerHeight)}}
 let toastEl=null,toastT=null;
 function toast(m){if(!toastEl){toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.append(toastEl)}
-  toastEl.textContent=m;requestAnimationFrame(()=>toastEl.classList.add('show'));clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2200)}
+  toastEl.textContent=m;toastEl.classList.remove('show');void toastEl.offsetWidth;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&toastEl&&toastEl.classList.contains('show')){clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}});
+document.addEventListener('click',ev=>{if(toastEl&&ev.target===toastEl){clearTimeout(toastT);toastEl.classList.remove('show')}});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.checked||!(t.matches('input[data-step]')||t.matches('input[data-i]')))return;
   const r=t.getBoundingClientRect();
   setTimeout(()=>{addMark();runnerSay(t.matches('input[data-i]')?'과제 클리어!':'+1 완료!')},40);
