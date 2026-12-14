@@ -474,6 +474,10 @@ body.fm .fmnow{display:block;margin:0;text-align:center;font-size:clamp(16px,2.6
 <style>
 .st .wd,.st .wr{display:none}.st b{font-size:12px;opacity:.85}.st .wt{font-size:14px;line-height:1.3}
 </style>
+<style>
+.st .now{position:static;transform:none;animation:none;display:inline-block;margin-left:6px;vertical-align:1px;font-size:10px;padding:1px 6px;background:var(--c,var(--p1));color:light-dark(#fff,#160b10)}
+.ph{margin-bottom:10px}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -584,7 +588,7 @@ function renderRoad(P){
   for(let w=0;w<8;w++){
     const[a,b]=weekRange(P,w),p=ph(w);
     let dn=0;for(let i=w*7;i<w*7+7;i++)if(isDone(i))dn++;
-    h+=`<button class="st${dn===7?' full':''}${w===selW?' on':''}" data-w="${w}" aria-pressed="${w===selW}" style="--c:var(--${p.c});--f:${dn/7};--i:${w}" aria-label="${w+1}주차 ${W[w][0]}, ${dn}/7 완료, ${short(a)}부터" title="${W[w][1]} · ${short(a)} – ${short(b)}">${w===P.curW?'<i class="now">지금</i>':''}<span class="seg"></span><span class="dot"></span><b>${w+1}주차</b><span class="wt">${W[w][0]}</span></button>`;
+    h+=`<button class="st${dn===7?' full':''}${w===selW?' on':''}" data-w="${w}" aria-pressed="${w===selW}" style="--c:var(--${p.c});--f:${dn/7};--i:${w}" aria-label="${w+1}주차 ${W[w][0]}, ${dn}/7 완료, ${short(a)}부터" title="${W[w][1]} · ${short(a)} – ${short(b)}"><span class="seg"></span><span class="dot"></span><b>${w+1}주차${w===P.curW?'<i class="now">지금</i>':''}</b><span class="wt">${W[w][0]}</span></button>`;
   }
   $('#road').innerHTML=h;
   const w=selW,p=ph(w);
@@ -644,7 +648,10 @@ let ahead=false,TM=null,PR=null,actx=null,tKey='',fmMin=false;
 try{const t=JSON.parse(localStorage.getItem('pmpoqa-timer')||'null');if(t&&['five','focus','brk'].includes(t.kind)&&Number.isFinite(t.dur))TM=t}catch(e){}
 const saveTM=()=>{try{localStorage.setItem('pmpoqa-timer',JSON.stringify(TM))}catch(e){}};
 const KN={five:['5분만 하기',5,'var(--p3)'],focus:['집중',25,'var(--p1)'],brk:['휴식',5,'var(--p2)']};
-let vd=today;
+let vd=today,gotLogs=LOCAL,gotSteps=LOCAL,dbOn=false;
+const okDone=i=>stepsOf(i).every(x=>x.d)&&hasLog(i);
+function fixToday(){if(!gotLogs||!gotSteps)return false;let ch=false;for(const k of Object.keys(S.at))if(S.at[k]===today&&!okDone(Number(k))){delete S.at[k];ch=true}
+  if(ch){saveLocal();if(dbOn)putDone();toast('조건을 채우지 않은 완료는 취소했어요')}return ch}
 function syncFinish(){const c=document.querySelector('#todaybox .frow input[data-i]');if(!c)return;const i=Number(c.dataset.i),st=stepsOf(i),left=st.filter(x=>!x.d).length,log=hasLog(i),dn=isDone(i),lock=!dn&&(left>0||!log);
   c.disabled=lock;const f=c.closest('.finish');f.classList.toggle('locked',lock);c.closest('.frow').classList.toggle('ready',!dn&&!lock);
   f.querySelector('small').textContent=dn||!lock?'':[left?`단계 ${left}개 남음`:'',log?'':'공부 기록 필요'].filter(Boolean).join(' · ');
@@ -812,7 +819,7 @@ function startT(kind){try{actx=actx||new(window.AudioContext||window.webkitAudio
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-fmmin]')){fmMin=true;updateTimer()}else if(ev.target.closest('.timer')&&(TM||PR)&&fmMin){fmMin=false;updateTimer()}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.body.classList.contains('fm')){fmMin=true;updateTimer()}});
 setInterval(()=>{if(TM&&!TM.paused)updateTimer()},250);
-function render(){applyTheme();const P=plan();renderTop(P);renderToday(P);syncFinish();renderRoad(P);renderCal(P);renderPanel(P);renderLog(P)}
+function render(){applyTheme();fixToday();const P=plan();renderTop(P);renderToday(P);syncFinish();renderRoad(P);renderCal(P);renderPanel(P);renderLog(P)}
 
 async function write(fn,label){saveLocal();if(!db)return;try{await fn()}catch(e){status(label+' 저장에 실패했어요. 이 브라우저에는 남아 있어요.')}}
 const putEvent=e=>{if(!ready)pending.add(e.id);return write(()=>db.doc('events/'+e.id).set(e),'일정')};
@@ -944,7 +951,7 @@ if(LOCAL){clearTimeout(timer);assets=localAssets;$('#bk').hidden=false;
 }
 if(!LOCAL)(async()=>{
   try{db=window.claude&&claude.use?await claude.use('db'):null}catch(e){db=null}
-  if(!db)return;clearTimeout(timer);status('자동 저장 중 · 다른 기기에서도 보여요');
+  if(!db){gotLogs=gotSteps=true;render();return}dbOn=true;clearTimeout(timer);status('자동 저장 중 · 다른 기기에서도 보여요');
   db.collection('events').onSnapshot(s=>{
     if(s.metadata&&s.metadata.fromCache)return;
     const remote=s.docs.map(x=>x.data()).filter(x=>x&&typeof x.id==='string'&&typeof x.date==='string');
@@ -953,9 +960,9 @@ if(!LOCAL)(async()=>{
     ready=true;S.events=remote.concat(local);local.forEach(e=>db.doc('events/'+e.id).set(e).catch(()=>{}));pending.clear();saveLocal();render();
   },()=>status('일정을 불러오지 못했어요. 이 브라우저에 저장된 내용을 보여 주고 있어요.'));
   db.doc('meta/progress').onSnapshot(s=>{if(s.exists){S.at=fromDone(s.data());saveLocal();render()}},()=>{});
-  db.collection('logs').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const c=cleanLog(x.data());if(c)o[c.i]=c});
+  db.collection('logs').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;gotLogs=true;const o={};s.docs.forEach(x=>{const c=cleanLog(x.data());if(c)o[c.i]=c});
     Object.keys(tmr).forEach(i=>{if(S.logs[i])o[i]=S.logs[i]});S.logs=o;saveLocal();render()},()=>{});
-  db.collection('steps').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(x=>{const c=cleanSteps(x.data());if(c)o[c.i]=c.list});S.steps=o;saveLocal();render()},()=>{});
+  db.collection('steps').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;gotSteps=true;const o={};s.docs.forEach(x=>{const c=cleanSteps(x.data());if(c)o[c.i]=c.list});S.steps=o;saveLocal();render()},()=>{});
   db.doc('meta/focus').onSnapshot(s=>{if(s.exists){const v=s.data();S.focus=cleanFocus(v&&v.days);S.marks=cleanMarks(v&&v.marks);saveLocal();render()}},()=>{});
   try{assets=await claude.use('assets')}catch(e){assets=null}render();
   db.doc('meta/settings').onSnapshot(s=>{if(s.exists){const v=s.data();if(typeof v.start==='string'&&iso.test(v.start))S.start=v.start;if([60,90,120,150,180].includes(v.goal))S.goal=v.goal;readTheme(v);saveLocal();render()}},()=>{});
