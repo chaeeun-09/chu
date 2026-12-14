@@ -387,6 +387,11 @@ form.inl input{height:38px;font-size:15px;background:var(--card)}form.inl .btn{m
 .catc .x{border:0;background:none;color:var(--mute);min-width:34px;min-height:34px;border-radius:8px}.catc .x:hover{background:var(--line);color:var(--ink)}
 .setp input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);padding:0 8px;font-size:14px;color-scheme:inherit}
 .chip .add{width:26px;height:26px}
+.frow .finish{background:transparent;box-shadow:inset 0 0 0 1px var(--line);transition:background-color .25s,box-shadow .25s,color .25s}
+.frow .finish:hover{background:var(--soft)}
+.frow.ready .finish{box-shadow:inset 0 0 0 1.5px var(--p1);color:var(--p1)}
+.frow .finish:has(input:checked){background:var(--p1);box-shadow:none;color:light-dark(#fff,#160b10)}
+.frow .finish:has(input:checked) input{box-shadow:inset 0 0 0 1.5px currentColor}
 .trk2{position:relative;height:84px;margin:4px 12px 0}
 .lane{position:absolute;left:0;right:0;bottom:12px;height:4px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px)}
 .lanefill{position:absolute;left:0;bottom:12px;height:4px;border-radius:4px;background:var(--p1);transition:width .5s linear}
@@ -672,7 +677,7 @@ function renderToday(P){
     L=`<div style="--c:var(--${p.c})"><p class="eyebrow">${fmtK(today)} · ${w+1}주차 · ${p.n}${tt.ahead?' · 미리 하기':''}</p><h2 class="big">${esc(T[i])}</h2>
 <p class="sub">${st.filter(x=>x.d).length}/${st.length} 단계${st.every(x=>!x.d)?' · 첫 단계만 하면 돼요':''}${st.some(x=>x.pr)?` · <button class="lnk" data-sortpr="${i}">우선순위순</button>`:''}</p>
 ${stepGroups(i,st,nx)}
-<div class="frow"><label class="finish"><input type="checkbox" data-i="${i}">과제 완료</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
+<div class="frow${nx<0?' ready':''}"><label class="finish"><input type="checkbox" data-i="${i}">과제 완료</label><a class="golog" href="#calendar">기록 남기기 →</a></div></div>`}
   box.innerHTML=`<div class="tleft">${L}</div><div class="tright"><div class="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" class="trk"/><circle cx="100" cy="100" r="86" class="prog" id="tprog" pathLength="1000"/></svg><div class="tc"><div class="tlabel" id="tlabel"></div><div class="ttime" id="ttime" role="timer"></div></div></div><div class="tbtns" id="tbtns"></div><div class="tprompt" id="tprompt"></div>${goalHTML()}</div>`;
   tKey='';updateTimer();
 }
