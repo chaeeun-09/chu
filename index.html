@@ -6,7 +6,7 @@
 <title>하루한정</title>
 <meta name="claude:search" content="하루한정: 하루에 과제 한 알씩 먹듯 공부하는 PM·PO·QA 8주 공부 플래너. 오늘 화면에는 투두메이트처럼 카테고리 칩 아래 할 일과 원형 집중 타이머가 있고, 일정 캘린더와 노선도 모양 로드맵 화면이 있다. 핑크 기본 테마, 캡슐 알약 로고의 ADHD 친화 학습 앱.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&display=swap">
 <style>
 /* VOICE: 차분한 업무 도구, 매일 열어 보는 플래너
    IDEA: 지하철 노선도 — 8개 역(주차)이 4개 노선(기획·QA·PO·데이터)으로 이어진다
@@ -478,6 +478,11 @@ body.fm .fmnow{display:block;margin:0;text-align:center;font-size:clamp(16px,2.6
 .st .now{position:static;transform:none;animation:none;display:inline-block;margin-left:6px;vertical-align:1px;font-size:10px;padding:1px 6px;background:var(--c,var(--p1));color:light-dark(#fff,#160b10)}
 .ph{margin-bottom:10px}
 </style>
+<style>
+body{font-family:var(--hf,Pretendard),"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+button,input,select,textarea,.brand small{font-family:inherit}
+html[data-font=hand] body{font-size:17px}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -530,7 +535,7 @@ function applyTheme(){renderCats();const r=document.documentElement.style,t=THEM
   if(S.theme==='custom'&&hex.test(S.custom))r.setProperty('--p1',S.custom);
   r.colorScheme=S.mode==='auto'?'':S.mode;
   $('#modes').innerHTML=[['auto','자동'],['light','라이트'],['dark','다크']].map(([k,n])=>`<button type="button" data-mode="${k}" aria-pressed="${S.mode===k}">${n}</button>`).join('');
-  const f=FONTS[S.font]||FONTS.clean;r.setProperty('--hf',`"${f[1]}"`);r.setProperty('--hw',f[2]);r.setProperty('--hl',f[3]);
+  const f=FONTS[S.font]||FONTS.clean;r.setProperty('--hf',`"${f[1]}"`);r.setProperty('--hw',f[2]);r.setProperty('--hl',f[3]);document.documentElement.dataset.font=S.font||'clean';
   $('#fonts').innerHTML=Object.entries(FONTS).map(([k,v])=>`<button type="button" data-font="${k}" aria-pressed="${S.font===k}" style="font-family:'${v[1]}',sans-serif;font-weight:${v[2]}">${v[0]}</button>`).join('');
   if(document.activeElement&&document.activeElement.id==='custColor')return;
   $('#themes').innerHTML=Object.entries(THEMES).map(([k,[n,c]])=>`<button class="sw" type="button" data-theme="${k}" aria-pressed="${S.theme===k}" aria-label="${n}" title="${n}" style="--c:${c[0][0]}"></button>`).join('')+
