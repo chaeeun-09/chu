@@ -511,6 +511,19 @@ a.btn.gear{display:inline-flex;align-items:center;text-decoration:none;color:inh
 <style>
 .donebtns{display:flex;gap:8px;flex-wrap:wrap}.btn.ghost{background:none;color:var(--mute)}.btn.ghost:hover{color:var(--ink)}
 </style>
+<style>
+/* unified controls */
+.btn{min-height:38px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .15s,border-color .15s,color .15s}
+.btn:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
+.btn.pri{background:var(--p1);border-color:var(--p1);color:light-dark(#fff,#160b10);font-weight:700}
+.btn.pri:hover{background:color-mix(in srgb,var(--p1) 85%,light-dark(#000,#fff));border-color:transparent;color:light-dark(#fff,#160b10)}
+.btn:focus-visible,.setx:focus-visible,.dn-b:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+.btn.ghost{background:none;border-color:transparent;color:var(--mute)}.btn.ghost:hover{background:var(--soft);color:var(--ink)}
+input[type=text],input[type=url],input[type=date],input[type=time],input[type=number],select,textarea,form.addstep input,form.newcatf input,.cmname{min-height:38px;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--card)!important;color:var(--ink);font:inherit;font-size:14px!important;padding:0 12px;box-sizing:border-box}
+textarea{padding:10px 12px!important;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p1)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--p1) 22%,transparent)}
+form.addstep input{height:38px}form.addstep .btn{min-height:38px}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -548,7 +561,7 @@ const F=['피그마 공식 입문 영상 첫 편 틀기','버튼 하나에 오�
 'Rels 북극성 지표 후보 2개 적기','DB 접속해서 테이블 목록 보기','추적할 이벤트 이름 5개 적기','개선 전 지표 하나 기록하기','케이스 스터디 목차 정하기','이력서 파일 하나 복사하기','3분 발표 첫 문장 쓰기'];
 const defSteps=i=>[{tg:'2분',t:F[i]},{tg:((S.goal||120)%60?(S.goal||120)+'분':(S.goal||120)/60+'시간'),t:'본 공부 (25분 집중 반복)'},{tg:'10분',t:'저장하고 한 줄 기록'}].map(x=>({...x,d:false}));
 const cleanSteps=v=>{if(!v||typeof v!=='object')return null;const i=Number(v.i);if(!Number.isInteger(i)||i<0||i>=T.length||!Array.isArray(v.list))return null;
-  return{i,list:v.list.filter(x=>x&&typeof x.t==='string').slice(0,20).map(x=>({t:x.t.slice(0,80),d:!!x.d,...(typeof x.tg==='string'&&x.tg?{tg:x.tg.slice(0,12)}:{}),...([1,2,3].includes(x.pr)?{pr:x.pr}:{}),...(typeof x.cat==='string'&&/^[\w-]{1,20}$/.test(x.cat)?{cat:x.cat}:{})}))}};
+  return{i,list:v.list.filter(x=>x&&typeof x.t==='string'&&x.t.trim()).slice(0,20).map(x=>({t:x.t.slice(0,80),d:!!x.d,...(typeof x.tg==='string'&&x.tg?{tg:x.tg.slice(0,12)}:{}),...([1,2,3].includes(x.pr)?{pr:x.pr}:{}),...(typeof x.cat==='string'&&/^[\w-]{1,20}$/.test(x.cat)?{cat:x.cat}:{})}))}};
 const cleanFocus=v=>{const o={};if(v&&typeof v==='object')for(const[k,m]of Object.entries(v))if(iso.test(k)&&Number.isFinite(m)&&m>=0)o[k]=Math.min(1440,Math.round(m));return o};
 const THEMES={pink:['핑크',[['#d6336c','#ff7aa8'],['#a61e70','#f08cc6'],['#e8590c','#ff9a6b'],['#7048e8','#a99bff']]],
   blue:['파랑',[['#1d2bd8','#7f89ff'],['#0a7a7b','#3cc8c4'],['#cf5317','#ff9a5c'],['#a3286b','#f07ab8']]],
@@ -712,10 +725,10 @@ function flip(ul,fn){const els=[...ul.children],pos=new Map(els.map(e=>[e,e.offs
     e.style.transition='none';e.style.transform=`translateY(${d}px)`;e.offsetHeight;e.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)';e.style.transform=''}}
 document.addEventListener('pointerdown',ev=>{const g=ev.target.closest('.grip');if(!g||ev.button>0)return;ev.preventDefault();
   const li=g.closest('li');drag={li,ul:li.parentNode,i:Number(g.dataset.grip.split(':')[0]),y0:ev.clientY,order:[...li.parentNode.children].map(e=>e.dataset.j).join()};
-  drag.order=[...document.querySelectorAll('.cg .steps li')].map(e=>e.closest('.steps').dataset.cat+':'+e.dataset.j).join();
+  drag.order=[...document.querySelectorAll('#todaybox .cg .steps li')].map(e=>e.closest('.steps').dataset.cat+':'+e.dataset.j).join();
   li.classList.add('dragging');document.body.classList.add('noselect','dragging');try{g.setPointerCapture(ev.pointerId)}catch(e){}});
 document.addEventListener('pointermove',ev=>{if(!drag)return;const{li}=drag;
-  const lists=[...document.querySelectorAll('.cg:not(.closed) .steps')];let tgt=drag.ul;
+  const lists=[...document.querySelectorAll('#todaybox .cg:not(.closed) .steps')];let tgt=drag.ul;
   for(const l of lists){const r=l.getBoundingClientRect();if(ev.clientY>=r.top-8&&ev.clientY<=r.bottom+8){tgt=l;break}}
   if(tgt!==drag.ul){const old=li.getBoundingClientRect().top;flip(tgt,()=>tgt.appendChild(li));drag.y0+=li.getBoundingClientRect().top-old-(ev.clientY-drag.y0)+(ev.clientY-drag.y0);drag.ul=tgt;li.style.borderLeftColor='';}
   const ul=drag.ul,y=ev.clientY-ul.getBoundingClientRect().top;
@@ -723,8 +736,8 @@ document.addEventListener('pointermove',ev=>{if(!drag)return;const{li}=drag;
   if(li.nextElementSibling!==before){const old=li.offsetTop;flip(ul,()=>ul.insertBefore(li,before));drag.y0+=li.offsetTop-old}
   li.style.transform=`translateY(${ev.clientY-drag.y0}px)`});
 function endDrag(){if(!drag)return;const{li,i,order}=drag;li.style.transition='transform .18s';li.style.transform='';li.classList.remove('dragging');document.body.classList.remove('noselect','dragging');
-  const items=[...document.querySelectorAll('.cg .steps li')].map(e=>[e.closest('.steps').dataset.cat,Number(e.dataset.j)]);drag=null;
-  if(items.map(([c,j])=>c+':'+j).join()!==order){const L=stepsOf(i);S.steps[i]=items.map(([c,j])=>({...L[j],cat:c}));setTimeout(()=>{render();putSteps(i)},180)}}
+  const items=[...document.querySelectorAll('#todaybox .cg .steps li')].map(e=>[e.closest('.steps').dataset.cat,Number(e.dataset.j)]);drag=null;
+  if(items.map(([c,j])=>c+':'+j).join()!==order){const L=stepsOf(i),seen=new Set(items.map(x=>x[1]));S.steps[i]=[...items.filter(([c,j])=>L[j]).map(([c,j])=>({...L[j],cat:c})),...L.filter((x,j)=>!seen.has(j))];setTimeout(()=>{render();putSteps(i)},180)}}
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('keydown',ev=>{const g=ev.target.closest&&ev.target.closest('.grip');if(!g||(ev.key!=='ArrowUp'&&ev.key!=='ArrowDown'))return;ev.preventDefault();
   const[i,j]=g.dataset.grip.split(':').map(Number),st=[...stepsOf(i)],c=catOf(st[j]),same=orderOf(st).filter(k=>catOf(st[k])===c),nb=same[same.indexOf(j)+(ev.key==='ArrowUp'?-1:1)];
@@ -856,7 +869,8 @@ function renderPreview(){const pv=$('#pv');if(!pv)return;const cs=S.cats.slice(0
   pv.innerHTML=`<p class="eyebrow">12월 14일 (월) · 예시</p><h2 class="big">와이어프레임 3장 그리기</h2><p class="sub">1/3 단계</p>
 ${cs.map((c,q)=>`<section class="cg" style="--k:${c.c}"><div class="chip"><span class="chipn"><i></i>${esc(c.n)}${q===0?'<small>1/3</small>':''}</span></div>${q===0?`<ol class="steps">${ex.map(([t,pr,d])=>`<li><label class="ck"><input type="checkbox" ${d?'checked':''} tabindex="-1"><span class="bl"></span></label><span class="tt">${esc(t)}</span>${pr?`<span class="pb p${pr}">${PRN[pr]}</span>`:''}</li>`).join('')}</ol>`:''}</section>`).join('')}
 <div class="pvtimer"><div class="pvring"><span>25:00</span></div><span class="btn pri">5분만 하기</span></div>`}
-function render(){applyTheme();fixToday();const P=plan();renderTop(P);renderToday(P);syncFinish();renderRoad(P);renderCal(P);renderPanel(P);renderLog(P);renderPreview()}
+function purgeBlank(){for(const k of Object.keys(S.steps)){const L=S.steps[k];if(!Array.isArray(L))continue;const c=L.filter(x=>x&&typeof x.t==='string'&&x.t.trim());if(c.length!==L.length){S.steps[k]=c;saveLocal();if(dbOn&&gotSteps)putSteps(Number(k))}}}
+function render(){applyTheme();purgeBlank();fixToday();const P=plan();renderTop(P);renderToday(P);syncFinish();renderRoad(P);renderCal(P);renderPanel(P);renderLog(P);renderPreview()}
 
 async function write(fn,label){saveLocal();if(!db)return;try{await fn()}catch(e){status(label+' 저장에 실패했어요. 이 브라우저에는 남아 있어요.')}}
 const putEvent=e=>{if(!ready)pending.add(e.id);return write(()=>db.doc('events/'+e.id).set(e),'일정')};
@@ -970,7 +984,7 @@ function toast(m){if(!toastEl){toastEl=document.createElement('div');toastEl.cla
   toastEl.textContent=m;toastEl.classList.remove('show');void toastEl.offsetWidth;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&toastEl&&toastEl.classList.contains('show')){clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}});
 document.addEventListener('click',ev=>{if(toastEl&&ev.target===toastEl){clearTimeout(toastT);toastEl.classList.remove('show')}});
-document.addEventListener('change',ev=>{const t=ev.target;if(!t.checked||!(t.matches('input[data-step]')||t.matches('input[data-i]')))return;
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.checked||!(t.matches('input[data-step]')||t.matches('input[data-i]')))return;if(t.matches('input[data-i]')&&!okDone(Number(t.dataset.i)))return;
   const r=t.getBoundingClientRect();
   setTimeout(()=>{addMark();runnerSay(t.matches('input[data-i]')?'과제 클리어!':'+1 완료!')},40);
   if(t.matches('input[data-i]')){burst(innerWidth/2,innerHeight*.45,90);setTimeout(()=>burst(r.left+r.width/2,r.top,30),120);toast('오늘의 한 정 복용 완료!');}
